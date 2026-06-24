@@ -1,4 +1,4 @@
-# SMEC Flexible Azure Landing Zone - Bicep v2
+#Flexible Azure Landing Zone - Bicep v2
 
 This version avoids newer Bicep safe-access syntax and nested for-expression contexts that may fail in some Azure Cloud Shell versions.
 
