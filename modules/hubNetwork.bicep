@@ -233,4 +233,3 @@ resource vpnGateway 'Microsoft.Network/virtualNetworkGateways@2023-11-01' = if (
 // ✅ Outputs
 output hubVnetId string = hubVnet.id
 output hubVnetName string = hubVnet.name
-``
