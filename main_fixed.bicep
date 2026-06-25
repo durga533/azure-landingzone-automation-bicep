@@ -10,16 +10,15 @@ param resourceGroupNames object = {
   security: 'rg-alz-security'
 }
 
+// Feature flags
 param enableFirewall bool = false
 param enableBastion bool = false
 param enableVpnGateway bool = false
 param enableDdos bool = false
 param enableNatGateway bool = false
 param enableMonitoring bool = false
-param enablePrivateDns bool = false
-param enableKeyVault bool = false
-param enablePolicies bool = false
 
+// Hub config
 param hubAddressSpace string = '10.0.0.0/16'
 
 param hubSubnetCidrs object = {
@@ -30,6 +29,7 @@ param hubSubnetCidrs object = {
   management: '10.0.4.0/24'
 }
 
+// ✅ DEFAULT: prod + nonprod
 param spokeConfigurations array = [
   {
     name: 'nonprod'
@@ -44,26 +44,34 @@ param spokeConfigurations array = [
       management: '10.20.5.0/24'
     }
   }
+  {
+    name: 'prod'
+    environment: 'prod'
+    resourceGroupName: 'rg-alz-prod-network'
+    addressSpace: '10.30.0.0/16'
+    subnetCidrs: {
+      frontend: '10.30.1.0/24'
+      application: '10.30.2.0/24'
+      database: '10.30.3.0/24'
+      privateEndpoints: '10.30.4.0/24'
+      management: '10.30.5.0/24'
+    }
+  }
 ]
-
-param privateDnsZoneNames array = []
-param policyAssignments array = []
 
 var baseTags = union({
   deployedBy: 'bicep'
 }, tags)
 
-// ✅ Simplified for compatibility
 var enabledSpokes = spokeConfigurations
 
-// ✅ Create Connectivity RG
+// ✅ RGs
 resource connectivityRg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
   name: resourceGroupNames.connectivity
   location: location
   tags: baseTags
 }
 
-// ✅ Create Spoke RGs
 resource spokeRgs 'Microsoft.Resources/resourceGroups@2024-03-01' = [
   for spoke in enabledSpokes: {
     name: spoke.resourceGroupName
@@ -72,8 +80,13 @@ resource spokeRgs 'Microsoft.Resources/resourceGroups@2024-03-01' = [
   }
 ]
 
-// ✅ Hub Deployment 
+resource monitoringRg 'Microsoft.Resources/resourceGroups@2024-03-01' = if (enableMonitoring) {
+  name: resourceGroupNames.monitoring
+  location: location
+  tags: baseTags
+}
 
+// ✅ HUB
 module hubNetwork 'modules/hubNetwork.bicep' = {
   name: 'hub'
   scope: resourceGroup(resourceGroupNames.connectivity)
@@ -95,16 +108,15 @@ module hubNetwork 'modules/hubNetwork.bicep' = {
   }
 }
 
-// ✅ Spoke Deployment 
-
+// ✅ SPOKES
 module spokeNetworks 'modules/spokeNetwork.bicep' = [
   for (spoke, i) in enabledSpokes: {
     name: 'spoke-${i}'
     scope: resourceGroup(spoke.resourceGroupName)
 
     dependsOn: [
-      spokeRgs       // ensures RGs exist
-      hubNetwork     // ensures hub exists first
+      spokeRgs
+      hubNetwork
     ]
 
     params: {
@@ -121,6 +133,61 @@ module spokeNetworks 'modules/spokeNetwork.bicep' = [
   }
 ]
 
-// ✅ Outputs
+// ✅ ✅ ✅ HUB → SPOKE PEERING
+module hubToSpokePeering 'modules/vnetPeering.bicep' = [
+  for (spoke, i) in enabledSpokes: {
+    name: 'hub-to-${spoke.name}'
+    scope: resourceGroup(resourceGroupNames.connectivity)
+
+    dependsOn: [
+      hubNetwork
+      spokeNetworks
+    ]
+
+    params: {
+      localVnetName: hubNetwork.outputs.hubVnetName
+      peeringName: 'peer-hub-${spoke.name}'
+      remoteVnetId: spokeNetworks[i].outputs.spokeVnetId
+    }
+  }
+]
+
+// ✅ ✅ ✅ SPOKE → HUB PEERING
+module spokeToHubPeering 'modules/vnetPeering.bicep' = [
+  for (spoke, i) in enabledSpokes: {
+    name: 'spoke-to-hub-${spoke.name}'
+    scope: resourceGroup(spoke.resourceGroupName)
+
+    dependsOn: [
+      hubNetwork
+      spokeNetworks
+    ]
+
+    params: {
+      localVnetName: 'vnet-${prefix}-${spoke.name}'
+      peeringName: 'peer-${spoke.name}-hub'
+      remoteVnetId: hubNetwork.outputs.hubVnetId
+      useRemoteGateways: true
+    }
+  }
+]
+
+// ✅ ✅ OPTIONAL MONITORING
+module monitoring 'modules/monitoring.bicep' = if (enableMonitoring) {
+  name: 'monitoring'
+  scope: resourceGroup(resourceGroupNames.monitoring)
+
+  dependsOn: [
+    monitoringRg
+  ]
+
+  params: {
+    location: location
+    workspaceName: 'law-${prefix}-${location}'
+    tags: baseTags
+  }
+}
+
+// ✅ OUTPUTS
 output hubVnetId string = hubNetwork.outputs.hubVnetId
 output spokeVnetIds array = [for (spoke, i) in enabledSpokes: spokeNetworks[i].outputs.spokeVnetId]
