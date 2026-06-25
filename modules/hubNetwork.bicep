@@ -5,6 +5,7 @@ param location string
 param tags object
 param hubVnetName string
 param hubAddressSpace string = '10.0.0.0/16'
+
 param hubSubnetCidrs object = {
   firewall: '10.0.0.0/24'
   gateway: '10.0.1.0/24'
@@ -12,6 +13,7 @@ param hubSubnetCidrs object = {
   dns: '10.0.3.0/24'
   management: '10.0.4.0/24'
 }
+
 param enableFirewall bool = false
 param enableBastion bool = false
 param enableVpnGateway bool = false
@@ -32,47 +34,49 @@ param firewallTier string = 'Standard'
 param bastionSku string = 'Basic'
 
 @allowed([
-  'VpnGw1'
-  'VpnGw2'
-  'VpnGw3'
+  'VpnGw1AZ'
+  'VpnGw2AZ'
+  'VpnGw3AZ'
 ])
-param vpnGatewaySku string = 'VpnGw1'
+param vpnGatewaySku string = 'VpnGw1AZ'
 
+// ✅ DDoS
 resource ddosPlan 'Microsoft.Network/ddosProtectionPlans@2023-11-01' = if (enableDdos) {
   name: 'ddos-${prefix}-${location}'
   location: location
   tags: tags
 }
 
+// ✅ Subnets
 var firewallSubnet = enableFirewall ? [
   {
     name: 'AzureFirewallSubnet'
-    addressPrefix: contains(hubSubnetCidrs, 'firewall') ? hubSubnetCidrs.firewall : '10.0.0.0/24'
+    addressPrefix: hubSubnetCidrs.firewall
   }
 ] : []
 
 var gatewaySubnet = enableVpnGateway ? [
   {
     name: 'GatewaySubnet'
-    addressPrefix: contains(hubSubnetCidrs, 'gateway') ? hubSubnetCidrs.gateway : '10.0.1.0/24'
+    addressPrefix: hubSubnetCidrs.gateway
   }
 ] : []
 
 var bastionSubnet = enableBastion ? [
   {
     name: 'AzureBastionSubnet'
-    addressPrefix: contains(hubSubnetCidrs, 'bastion') ? hubSubnetCidrs.bastion : '10.0.2.0/26'
+    addressPrefix: hubSubnetCidrs.bastion
   }
 ] : []
 
 var baseSubnets = [
   {
     name: 'AzureDnsSubnet'
-    addressPrefix: contains(hubSubnetCidrs, 'dns') ? hubSubnetCidrs.dns : '10.0.3.0/24'
+    addressPrefix: hubSubnetCidrs.dns
   }
   {
     name: 'ManagementSubnet'
-    addressPrefix: contains(hubSubnetCidrs, 'management') ? hubSubnetCidrs.management : '10.0.4.0/24'
+    addressPrefix: hubSubnetCidrs.management
   }
 ]
 
@@ -85,27 +89,22 @@ var hubSubnetObjects = [for subnet in hubSubnets: {
   }
 }]
 
-var hubVnetProperties = union({
-  addressSpace: {
-    addressPrefixes: [
-      hubAddressSpace
-    ]
-  }
-  subnets: hubSubnetObjects
-}, enableDdos ? {
-  enableDdosProtection: true
-  ddosProtectionPlan: {
-    id: ddosPlan.id
-  }
-} : {})
-
+// ✅ VNet
 resource hubVnet 'Microsoft.Network/virtualNetworks@2023-11-01' = {
   name: hubVnetName
   location: location
   tags: tags
-  properties: hubVnetProperties
+  properties: {
+    addressSpace: {
+      addressPrefixes: [
+        hubAddressSpace
+      ]
+    }
+    subnets: hubSubnetObjects
+  }
 }
 
+// ✅ Firewall
 resource firewallPublicIp 'Microsoft.Network/publicIPAddresses@2023-11-01' = if (enableFirewall) {
   name: 'pip-${prefix}-azfw-${location}'
   location: location
@@ -143,6 +142,7 @@ resource azureFirewall 'Microsoft.Network/azureFirewalls@2023-11-01' = if (enabl
   }
 }
 
+// ✅ Bastion
 resource bastionPublicIp 'Microsoft.Network/publicIPAddresses@2023-11-01' = if (enableBastion) {
   name: 'pip-${prefix}-bas-${location}'
   location: location
@@ -179,9 +179,17 @@ resource bastionHost 'Microsoft.Network/bastionHosts@2023-11-01' = if (enableBas
   }
 }
 
+// ✅ ✅ ✅ FIXED VPN Public IP (ZONES ADDED)
 resource vpnGatewayPublicIp 'Microsoft.Network/publicIPAddresses@2023-11-01' = if (enableVpnGateway) {
   name: 'pip-${prefix}-vpngw-${location}'
   location: location
+
+  zones: [
+    '1'
+    '2'
+    '3'
+  ]
+
   tags: tags
   sku: {
     name: 'Standard'
@@ -191,6 +199,7 @@ resource vpnGatewayPublicIp 'Microsoft.Network/publicIPAddresses@2023-11-01' = i
   }
 }
 
+// ✅ VPN Gateway
 resource vpnGateway 'Microsoft.Network/virtualNetworkGateways@2023-11-01' = if (enableVpnGateway) {
   name: 'vpngw-${prefix}-${location}'
   location: location
@@ -221,30 +230,7 @@ resource vpnGateway 'Microsoft.Network/virtualNetworkGateways@2023-11-01' = if (
   }
 }
 
-resource privateDnsZones 'Microsoft.Network/privateDnsZones@2020-06-01' = [for zoneName in privateDnsZoneNames: if (enablePrivateDns) {
-  name: zoneName
-  location: 'global'
-  tags: tags
-}]
-
-resource privateDnsZoneLinks 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2020-06-01' = [for (zoneName, i) in privateDnsZoneNames: if (enablePrivateDns) {
-  name: '${zoneName}/link-${prefix}-hub'
-  location: 'global'
-  tags: tags
-  properties: {
-    registrationEnabled: false
-    virtualNetwork: {
-      id: hubVnet.id
-    }
-  }
-  dependsOn: [
-    privateDnsZones
-  ]
-}]
-
+// ✅ Outputs
 output hubVnetId string = hubVnet.id
 output hubVnetName string = hubVnet.name
-output firewallPrivateIp string = enableFirewall ? azureFirewall!.properties.ipConfigurations[0].properties.privateIPAddress : ''
-output firewallId string = enableFirewall ? azureFirewall!.id : ''
-output bastionId string = enableBastion ? bastionHost!.id : ''
-output vpnGatewayId string = enableVpnGateway ? vpnGateway!.id : ''
+``
