@@ -49,26 +49,39 @@ param spokeConfigurations array = [
 param privateDnsZoneNames array = []
 param policyAssignments array = []
 
-var baseTags = union({ deployedBy: 'bicep' }, tags)
+var baseTags = union({
+  deployedBy: 'bicep'
+}, tags)
 
-// FIXED BLOCK
+// ✅ Simplified for compatibility
 var enabledSpokes = spokeConfigurations
 
+// ✅ Create Connectivity RG
 resource connectivityRg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
   name: resourceGroupNames.connectivity
   location: location
   tags: baseTags
 }
 
-resource spokeRgs 'Microsoft.Resources/resourceGroups@2024-03-01' = [for spoke in enabledSpokes: {
-  name: spoke.resourceGroupName
-  location: location
-  tags: baseTags
-}]
+// ✅ Create Spoke RGs
+resource spokeRgs 'Microsoft.Resources/resourceGroups@2024-03-01' = [
+  for spoke in enabledSpokes: {
+    name: spoke.resourceGroupName
+    location: location
+    tags: baseTags
+  }
+]
+
+// ✅ Hub Deployment 
 
 module hubNetwork 'modules/hubNetwork.bicep' = {
   name: 'hub'
   scope: resourceGroup(resourceGroupNames.connectivity)
+
+  dependsOn: [
+    connectivityRg
+  ]
+
   params: {
     prefix: prefix
     location: location
@@ -82,21 +95,32 @@ module hubNetwork 'modules/hubNetwork.bicep' = {
   }
 }
 
-module spokeNetworks 'modules/spokeNetwork.bicep' = [for (spoke, i) in enabledSpokes: {
-  name: 'spoke-${i}'
-  scope: resourceGroup(spoke.resourceGroupName)
-  params: {
-    prefix: prefix
-    location: location
-    tags: baseTags
-    spokeName: spoke.name
-    environmentName: spoke.environment
-    vnetName: 'vnet-${prefix}-${spoke.name}'
-    addressSpace: spoke.addressSpace
-    subnetCidrs: spoke.subnetCidrs
-    enableNatGateway: enableNatGateway
-  }
-}]
+// ✅ Spoke Deployment 
 
+module spokeNetworks 'modules/spokeNetwork.bicep' = [
+  for (spoke, i) in enabledSpokes: {
+    name: 'spoke-${i}'
+    scope: resourceGroup(spoke.resourceGroupName)
+
+    dependsOn: [
+      spokeRgs       // ensures RGs exist
+      hubNetwork     // ensures hub exists first
+    ]
+
+    params: {
+      prefix: prefix
+      location: location
+      tags: baseTags
+      spokeName: spoke.name
+      environmentName: spoke.environment
+      vnetName: 'vnet-${prefix}-${spoke.name}'
+      addressSpace: spoke.addressSpace
+      subnetCidrs: spoke.subnetCidrs
+      enableNatGateway: enableNatGateway
+    }
+  }
+]
+
+// ✅ Outputs
 output hubVnetId string = hubNetwork.outputs.hubVnetId
 output spokeVnetIds array = [for (spoke, i) in enabledSpokes: spokeNetworks[i].outputs.spokeVnetId]
