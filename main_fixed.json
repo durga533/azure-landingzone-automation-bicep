@@ -1,0 +1,1002 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.44.1.10279",
+      "templateHash": "15825469258551058228"
+    }
+  },
+  "parameters": {
+    "prefix": {
+      "type": "string",
+      "defaultValue": "alz"
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "eastus"
+    },
+    "tags": {
+      "type": "object",
+      "defaultValue": {}
+    },
+    "resourceGroupNames": {
+      "type": "object",
+      "defaultValue": {
+        "connectivity": "rg-alz-connectivity",
+        "monitoring": "rg-alz-monitoring",
+        "security": "rg-alz-security"
+      }
+    },
+    "enableFirewall": {
+      "type": "bool",
+      "defaultValue": false
+    },
+    "enableBastion": {
+      "type": "bool",
+      "defaultValue": false
+    },
+    "enableVpnGateway": {
+      "type": "bool",
+      "defaultValue": false
+    },
+    "enableDdos": {
+      "type": "bool",
+      "defaultValue": false
+    },
+    "enableNatGateway": {
+      "type": "bool",
+      "defaultValue": false
+    },
+    "enableMonitoring": {
+      "type": "bool",
+      "defaultValue": false
+    },
+    "hubAddressSpace": {
+      "type": "string",
+      "defaultValue": "10.0.0.0/16"
+    },
+    "hubSubnetCidrs": {
+      "type": "object",
+      "defaultValue": {
+        "firewall": "10.0.0.0/24",
+        "gateway": "10.0.1.0/24",
+        "bastion": "10.0.2.0/26",
+        "dns": "10.0.3.0/24",
+        "management": "10.0.4.0/24"
+      }
+    },
+    "spokeConfigurations": {
+      "type": "array",
+      "defaultValue": [
+        {
+          "name": "nonprod",
+          "environment": "nonprod",
+          "resourceGroupName": "rg-alz-nonprod-network",
+          "addressSpace": "10.20.0.0/16",
+          "subnetCidrs": {
+            "frontend": "10.20.1.0/24",
+            "application": "10.20.2.0/24",
+            "database": "10.20.3.0/24",
+            "privateEndpoints": "10.20.4.0/24",
+            "management": "10.20.5.0/24"
+          }
+        },
+        {
+          "name": "prod",
+          "environment": "prod",
+          "resourceGroupName": "rg-alz-prod-network",
+          "addressSpace": "10.30.0.0/16",
+          "subnetCidrs": {
+            "frontend": "10.30.1.0/24",
+            "application": "10.30.2.0/24",
+            "database": "10.30.3.0/24",
+            "privateEndpoints": "10.30.4.0/24",
+            "management": "10.30.5.0/24"
+          }
+        }
+      ]
+    }
+  },
+  "variables": {
+    "baseTags": "[union(createObject('deployedBy', 'bicep'), parameters('tags'))]",
+    "enabledSpokes": "[parameters('spokeConfigurations')]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Resources/resourceGroups",
+      "apiVersion": "2024-03-01",
+      "name": "[parameters('resourceGroupNames').connectivity]",
+      "location": "[parameters('location')]",
+      "tags": "[variables('baseTags')]"
+    },
+    {
+      "copy": {
+        "name": "spokeRgs",
+        "count": "[length(variables('enabledSpokes'))]"
+      },
+      "type": "Microsoft.Resources/resourceGroups",
+      "apiVersion": "2024-03-01",
+      "name": "[variables('enabledSpokes')[copyIndex()].resourceGroupName]",
+      "location": "[parameters('location')]",
+      "tags": "[variables('baseTags')]"
+    },
+    {
+      "condition": "[parameters('enableMonitoring')]",
+      "type": "Microsoft.Resources/resourceGroups",
+      "apiVersion": "2024-03-01",
+      "name": "[parameters('resourceGroupNames').monitoring]",
+      "location": "[parameters('location')]",
+      "tags": "[variables('baseTags')]"
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "hub",
+      "resourceGroup": "[parameters('resourceGroupNames').connectivity]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "prefix": {
+            "value": "[parameters('prefix')]"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "tags": {
+            "value": "[variables('baseTags')]"
+          },
+          "hubVnetName": {
+            "value": "[format('vnet-{0}-hub', parameters('prefix'))]"
+          },
+          "hubAddressSpace": {
+            "value": "[parameters('hubAddressSpace')]"
+          },
+          "hubSubnetCidrs": {
+            "value": "[parameters('hubSubnetCidrs')]"
+          },
+          "enableFirewall": {
+            "value": "[parameters('enableFirewall')]"
+          },
+          "enableBastion": {
+            "value": "[parameters('enableBastion')]"
+          },
+          "enableVpnGateway": {
+            "value": "[parameters('enableVpnGateway')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.44.1.10279",
+              "templateHash": "225130835955422718"
+            }
+          },
+          "parameters": {
+            "prefix": {
+              "type": "string"
+            },
+            "location": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "object"
+            },
+            "hubVnetName": {
+              "type": "string"
+            },
+            "hubAddressSpace": {
+              "type": "string",
+              "defaultValue": "10.0.0.0/16"
+            },
+            "hubSubnetCidrs": {
+              "type": "object",
+              "defaultValue": {
+                "firewall": "10.0.0.0/24",
+                "gateway": "10.0.1.0/24",
+                "bastion": "10.0.2.0/26",
+                "dns": "10.0.3.0/24",
+                "management": "10.0.4.0/24"
+              }
+            },
+            "enableFirewall": {
+              "type": "bool",
+              "defaultValue": false
+            },
+            "enableBastion": {
+              "type": "bool",
+              "defaultValue": false
+            },
+            "enableVpnGateway": {
+              "type": "bool",
+              "defaultValue": false
+            },
+            "enableDdos": {
+              "type": "bool",
+              "defaultValue": false
+            },
+            "enablePrivateDns": {
+              "type": "bool",
+              "defaultValue": false
+            },
+            "privateDnsZoneNames": {
+              "type": "array",
+              "defaultValue": []
+            },
+            "firewallTier": {
+              "type": "string",
+              "defaultValue": "Standard",
+              "allowedValues": [
+                "Standard",
+                "Premium"
+              ]
+            },
+            "bastionSku": {
+              "type": "string",
+              "defaultValue": "Basic",
+              "allowedValues": [
+                "Basic",
+                "Standard"
+              ]
+            },
+            "vpnGatewaySku": {
+              "type": "string",
+              "defaultValue": "VpnGw1AZ",
+              "allowedValues": [
+                "VpnGw1AZ",
+                "VpnGw2AZ",
+                "VpnGw3AZ"
+              ]
+            }
+          },
+          "variables": {
+            "copy": [
+              {
+                "name": "hubSubnetObjects",
+                "count": "[length(variables('hubSubnets'))]",
+                "input": {
+                  "name": "[variables('hubSubnets')[copyIndex('hubSubnetObjects')].name]",
+                  "properties": {
+                    "addressPrefix": "[variables('hubSubnets')[copyIndex('hubSubnetObjects')].addressPrefix]"
+                  }
+                }
+              }
+            ],
+            "firewallSubnet": "[if(parameters('enableFirewall'), createArray(createObject('name', 'AzureFirewallSubnet', 'addressPrefix', parameters('hubSubnetCidrs').firewall)), createArray())]",
+            "gatewaySubnet": "[if(parameters('enableVpnGateway'), createArray(createObject('name', 'GatewaySubnet', 'addressPrefix', parameters('hubSubnetCidrs').gateway)), createArray())]",
+            "bastionSubnet": "[if(parameters('enableBastion'), createArray(createObject('name', 'AzureBastionSubnet', 'addressPrefix', parameters('hubSubnetCidrs').bastion)), createArray())]",
+            "baseSubnets": [
+              {
+                "name": "AzureDnsSubnet",
+                "addressPrefix": "[parameters('hubSubnetCidrs').dns]"
+              },
+              {
+                "name": "ManagementSubnet",
+                "addressPrefix": "[parameters('hubSubnetCidrs').management]"
+              }
+            ],
+            "hubSubnets": "[concat(variables('firewallSubnet'), variables('gatewaySubnet'), variables('bastionSubnet'), variables('baseSubnets'))]"
+          },
+          "resources": [
+            {
+              "condition": "[parameters('enableDdos')]",
+              "type": "Microsoft.Network/ddosProtectionPlans",
+              "apiVersion": "2023-11-01",
+              "name": "[format('ddos-{0}-{1}', parameters('prefix'), parameters('location'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.Network/virtualNetworks",
+              "apiVersion": "2023-11-01",
+              "name": "[parameters('hubVnetName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "addressSpace": {
+                  "addressPrefixes": [
+                    "[parameters('hubAddressSpace')]"
+                  ]
+                },
+                "subnets": "[variables('hubSubnetObjects')]"
+              }
+            },
+            {
+              "condition": "[parameters('enableFirewall')]",
+              "type": "Microsoft.Network/publicIPAddresses",
+              "apiVersion": "2023-11-01",
+              "name": "[format('pip-{0}-azfw-{1}', parameters('prefix'), parameters('location'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "sku": {
+                "name": "Standard"
+              },
+              "properties": {
+                "publicIPAllocationMethod": "Static"
+              }
+            },
+            {
+              "condition": "[parameters('enableFirewall')]",
+              "type": "Microsoft.Network/azureFirewalls",
+              "apiVersion": "2023-11-01",
+              "name": "[format('azfw-{0}-{1}', parameters('prefix'), parameters('location'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "sku": {
+                  "name": "AZFW_VNet",
+                  "tier": "[parameters('firewallTier')]"
+                },
+                "ipConfigurations": [
+                  {
+                    "name": "fw-ipconfig",
+                    "properties": {
+                      "subnet": {
+                        "id": "[format('{0}/subnets/AzureFirewallSubnet', resourceId('Microsoft.Network/virtualNetworks', parameters('hubVnetName')))]"
+                      },
+                      "publicIPAddress": {
+                        "id": "[resourceId('Microsoft.Network/publicIPAddresses', format('pip-{0}-azfw-{1}', parameters('prefix'), parameters('location')))]"
+                      }
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/publicIPAddresses', format('pip-{0}-azfw-{1}', parameters('prefix'), parameters('location')))]",
+                "[resourceId('Microsoft.Network/virtualNetworks', parameters('hubVnetName'))]"
+              ]
+            },
+            {
+              "condition": "[parameters('enableBastion')]",
+              "type": "Microsoft.Network/publicIPAddresses",
+              "apiVersion": "2023-11-01",
+              "name": "[format('pip-{0}-bas-{1}', parameters('prefix'), parameters('location'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "sku": {
+                "name": "Standard"
+              },
+              "properties": {
+                "publicIPAllocationMethod": "Static"
+              }
+            },
+            {
+              "condition": "[parameters('enableBastion')]",
+              "type": "Microsoft.Network/bastionHosts",
+              "apiVersion": "2023-11-01",
+              "name": "[format('bas-{0}-{1}', parameters('prefix'), parameters('location'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "sku": {
+                "name": "[parameters('bastionSku')]"
+              },
+              "properties": {
+                "ipConfigurations": [
+                  {
+                    "name": "bastion-ipconfig",
+                    "properties": {
+                      "subnet": {
+                        "id": "[format('{0}/subnets/AzureBastionSubnet', resourceId('Microsoft.Network/virtualNetworks', parameters('hubVnetName')))]"
+                      },
+                      "publicIPAddress": {
+                        "id": "[resourceId('Microsoft.Network/publicIPAddresses', format('pip-{0}-bas-{1}', parameters('prefix'), parameters('location')))]"
+                      }
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/publicIPAddresses', format('pip-{0}-bas-{1}', parameters('prefix'), parameters('location')))]",
+                "[resourceId('Microsoft.Network/virtualNetworks', parameters('hubVnetName'))]"
+              ]
+            },
+            {
+              "condition": "[parameters('enableVpnGateway')]",
+              "type": "Microsoft.Network/publicIPAddresses",
+              "apiVersion": "2023-11-01",
+              "name": "[format('pip-{0}-vpngw-{1}', parameters('prefix'), parameters('location'))]",
+              "location": "[parameters('location')]",
+              "zones": [
+                "1",
+                "2",
+                "3"
+              ],
+              "tags": "[parameters('tags')]",
+              "sku": {
+                "name": "Standard"
+              },
+              "properties": {
+                "publicIPAllocationMethod": "Static"
+              }
+            },
+            {
+              "condition": "[parameters('enableVpnGateway')]",
+              "type": "Microsoft.Network/virtualNetworkGateways",
+              "apiVersion": "2023-11-01",
+              "name": "[format('vpngw-{0}-{1}', parameters('prefix'), parameters('location'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "gatewayType": "Vpn",
+                "vpnType": "RouteBased",
+                "activeActive": false,
+                "enableBgp": false,
+                "sku": {
+                  "name": "[parameters('vpnGatewaySku')]",
+                  "tier": "[parameters('vpnGatewaySku')]"
+                },
+                "ipConfigurations": [
+                  {
+                    "name": "default",
+                    "properties": {
+                      "privateIPAllocationMethod": "Dynamic",
+                      "subnet": {
+                        "id": "[format('{0}/subnets/GatewaySubnet', resourceId('Microsoft.Network/virtualNetworks', parameters('hubVnetName')))]"
+                      },
+                      "publicIPAddress": {
+                        "id": "[resourceId('Microsoft.Network/publicIPAddresses', format('pip-{0}-vpngw-{1}', parameters('prefix'), parameters('location')))]"
+                      }
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/virtualNetworks', parameters('hubVnetName'))]",
+                "[resourceId('Microsoft.Network/publicIPAddresses', format('pip-{0}-vpngw-{1}', parameters('prefix'), parameters('location')))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "hubVnetId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/virtualNetworks', parameters('hubVnetName'))]"
+            },
+            "hubVnetName": {
+              "type": "string",
+              "value": "[parameters('hubVnetName')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', parameters('resourceGroupNames').connectivity)]"
+      ]
+    },
+    {
+      "copy": {
+        "name": "spokeNetworks",
+        "count": "[length(variables('enabledSpokes'))]"
+      },
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('spoke-{0}', copyIndex())]",
+      "resourceGroup": "[variables('enabledSpokes')[copyIndex()].resourceGroupName]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "prefix": {
+            "value": "[parameters('prefix')]"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "tags": {
+            "value": "[variables('baseTags')]"
+          },
+          "spokeName": {
+            "value": "[variables('enabledSpokes')[copyIndex()].name]"
+          },
+          "environmentName": {
+            "value": "[variables('enabledSpokes')[copyIndex()].environment]"
+          },
+          "vnetName": {
+            "value": "[format('vnet-{0}-{1}', parameters('prefix'), variables('enabledSpokes')[copyIndex()].name)]"
+          },
+          "addressSpace": {
+            "value": "[variables('enabledSpokes')[copyIndex()].addressSpace]"
+          },
+          "subnetCidrs": {
+            "value": "[variables('enabledSpokes')[copyIndex()].subnetCidrs]"
+          },
+          "enableNatGateway": {
+            "value": "[parameters('enableNatGateway')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.44.1.10279",
+              "templateHash": "310094584435187794"
+            }
+          },
+          "parameters": {
+            "prefix": {
+              "type": "string"
+            },
+            "location": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "object"
+            },
+            "spokeName": {
+              "type": "string"
+            },
+            "environmentName": {
+              "type": "string"
+            },
+            "vnetName": {
+              "type": "string"
+            },
+            "addressSpace": {
+              "type": "string",
+              "defaultValue": "10.20.0.0/16"
+            },
+            "subnetCidrs": {
+              "type": "object",
+              "defaultValue": {
+                "frontend": "10.20.1.0/24",
+                "application": "10.20.2.0/24",
+                "database": "10.20.3.0/24",
+                "privateEndpoints": "10.20.4.0/24",
+                "management": "10.20.5.0/24"
+              }
+            },
+            "enableNatGateway": {
+              "type": "bool",
+              "defaultValue": false
+            },
+            "enablePrivateEndpoints": {
+              "type": "bool",
+              "defaultValue": true
+            }
+          },
+          "variables": {
+            "frontendSubnetProperties": "[union(createObject('addressPrefix', if(contains(parameters('subnetCidrs'), 'frontend'), parameters('subnetCidrs').frontend, '10.20.1.0/24'), 'networkSecurityGroup', createObject('id', resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-{0}-{1}-frontend', parameters('prefix'), parameters('spokeName'))))), if(parameters('enableNatGateway'), createObject('natGateway', createObject('id', resourceId('Microsoft.Network/natGateways', format('nat-{0}-{1}', parameters('prefix'), parameters('spokeName'))))), createObject()))]",
+            "applicationSubnetProperties": "[union(createObject('addressPrefix', if(contains(parameters('subnetCidrs'), 'application'), parameters('subnetCidrs').application, '10.20.2.0/24'), 'networkSecurityGroup', createObject('id', resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-{0}-{1}-app', parameters('prefix'), parameters('spokeName'))))), if(parameters('enableNatGateway'), createObject('natGateway', createObject('id', resourceId('Microsoft.Network/natGateways', format('nat-{0}-{1}', parameters('prefix'), parameters('spokeName'))))), createObject()))]",
+            "baseSubnets": [
+              {
+                "name": "snet-frontend",
+                "properties": "[variables('frontendSubnetProperties')]"
+              },
+              {
+                "name": "snet-application",
+                "properties": "[variables('applicationSubnetProperties')]"
+              },
+              {
+                "name": "snet-database",
+                "properties": {
+                  "addressPrefix": "[if(contains(parameters('subnetCidrs'), 'database'), parameters('subnetCidrs').database, '10.20.3.0/24')]",
+                  "networkSecurityGroup": {
+                    "id": "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-{0}-{1}-db', parameters('prefix'), parameters('spokeName')))]"
+                  }
+                }
+              },
+              {
+                "name": "snet-management",
+                "properties": {
+                  "addressPrefix": "[if(contains(parameters('subnetCidrs'), 'management'), parameters('subnetCidrs').management, '10.20.5.0/24')]",
+                  "networkSecurityGroup": {
+                    "id": "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-{0}-{1}-mgmt', parameters('prefix'), parameters('spokeName')))]"
+                  }
+                }
+              }
+            ],
+            "privateEndpointSubnet": "[if(parameters('enablePrivateEndpoints'), createArray(createObject('name', 'snet-private-endpoints', 'properties', createObject('addressPrefix', if(contains(parameters('subnetCidrs'), 'privateEndpoints'), parameters('subnetCidrs').privateEndpoints, '10.20.4.0/24'), 'privateEndpointNetworkPolicies', 'Disabled', 'networkSecurityGroup', createObject('id', resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-{0}-{1}-pe', parameters('prefix'), parameters('spokeName'))))))), createArray())]"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/networkSecurityGroups",
+              "apiVersion": "2023-11-01",
+              "name": "[format('nsg-{0}-{1}-frontend', parameters('prefix'), parameters('spokeName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.Network/networkSecurityGroups",
+              "apiVersion": "2023-11-01",
+              "name": "[format('nsg-{0}-{1}-app', parameters('prefix'), parameters('spokeName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.Network/networkSecurityGroups",
+              "apiVersion": "2023-11-01",
+              "name": "[format('nsg-{0}-{1}-db', parameters('prefix'), parameters('spokeName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.Network/networkSecurityGroups",
+              "apiVersion": "2023-11-01",
+              "name": "[format('nsg-{0}-{1}-mgmt', parameters('prefix'), parameters('spokeName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "condition": "[parameters('enablePrivateEndpoints')]",
+              "type": "Microsoft.Network/networkSecurityGroups",
+              "apiVersion": "2023-11-01",
+              "name": "[format('nsg-{0}-{1}-pe', parameters('prefix'), parameters('spokeName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "condition": "[parameters('enableNatGateway')]",
+              "type": "Microsoft.Network/publicIPAddresses",
+              "apiVersion": "2023-11-01",
+              "name": "[format('pip-{0}-{1}-nat', parameters('prefix'), parameters('spokeName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "sku": {
+                "name": "Standard"
+              },
+              "properties": {
+                "publicIPAllocationMethod": "Static"
+              }
+            },
+            {
+              "condition": "[parameters('enableNatGateway')]",
+              "type": "Microsoft.Network/natGateways",
+              "apiVersion": "2023-11-01",
+              "name": "[format('nat-{0}-{1}', parameters('prefix'), parameters('spokeName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "sku": {
+                "name": "Standard"
+              },
+              "properties": {
+                "idleTimeoutInMinutes": 4,
+                "publicIpAddresses": [
+                  {
+                    "id": "[resourceId('Microsoft.Network/publicIPAddresses', format('pip-{0}-{1}-nat', parameters('prefix'), parameters('spokeName')))]"
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/publicIPAddresses', format('pip-{0}-{1}-nat', parameters('prefix'), parameters('spokeName')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/virtualNetworks",
+              "apiVersion": "2023-11-01",
+              "name": "[parameters('vnetName')]",
+              "location": "[parameters('location')]",
+              "tags": "[union(parameters('tags'), createObject('environment', parameters('environmentName')))]",
+              "properties": {
+                "addressSpace": {
+                  "addressPrefixes": [
+                    "[parameters('addressSpace')]"
+                  ]
+                },
+                "subnets": "[concat(variables('baseSubnets'), variables('privateEndpointSubnet'))]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-{0}-{1}-app', parameters('prefix'), parameters('spokeName')))]",
+                "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-{0}-{1}-db', parameters('prefix'), parameters('spokeName')))]",
+                "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-{0}-{1}-frontend', parameters('prefix'), parameters('spokeName')))]",
+                "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-{0}-{1}-mgmt', parameters('prefix'), parameters('spokeName')))]",
+                "[resourceId('Microsoft.Network/natGateways', format('nat-{0}-{1}', parameters('prefix'), parameters('spokeName')))]",
+                "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-{0}-{1}-pe', parameters('prefix'), parameters('spokeName')))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "spokeVnetId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+            },
+            "spokeVnetName": {
+              "type": "string",
+              "value": "[parameters('vnetName')]"
+            },
+            "frontendSubnetId": {
+              "type": "string",
+              "value": "[format('{0}/subnets/snet-frontend', resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName')))]"
+            },
+            "applicationSubnetId": {
+              "type": "string",
+              "value": "[format('{0}/subnets/snet-application', resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName')))]"
+            },
+            "databaseSubnetId": {
+              "type": "string",
+              "value": "[format('{0}/subnets/snet-database', resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName')))]"
+            },
+            "managementSubnetId": {
+              "type": "string",
+              "value": "[format('{0}/subnets/snet-management', resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName')))]"
+            },
+            "privateEndpointsSubnetId": {
+              "type": "string",
+              "value": "[if(parameters('enablePrivateEndpoints'), format('{0}/subnets/snet-private-endpoints', resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))), '')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('resourceGroupNames').connectivity), 'Microsoft.Resources/deployments', 'hub')]",
+        "spokeRgs"
+      ]
+    },
+    {
+      "copy": {
+        "name": "hubToSpokePeering",
+        "count": "[length(variables('enabledSpokes'))]"
+      },
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('hub-to-{0}', variables('enabledSpokes')[copyIndex()].name)]",
+      "resourceGroup": "[parameters('resourceGroupNames').connectivity]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "localVnetName": {
+            "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('resourceGroupNames').connectivity), 'Microsoft.Resources/deployments', 'hub'), '2025-04-01').outputs.hubVnetName.value]"
+          },
+          "peeringName": {
+            "value": "[format('peer-hub-{0}', variables('enabledSpokes')[copyIndex()].name)]"
+          },
+          "remoteVnetId": {
+            "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('enabledSpokes')[copyIndex()].resourceGroupName), 'Microsoft.Resources/deployments', format('spoke-{0}', copyIndex())), '2025-04-01').outputs.spokeVnetId.value]"
+          },
+          "allowGatewayTransit": {
+            "value": true
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.44.1.10279",
+              "templateHash": "7832937595657017504"
+            }
+          },
+          "parameters": {
+            "localVnetName": {
+              "type": "string"
+            },
+            "peeringName": {
+              "type": "string"
+            },
+            "remoteVnetId": {
+              "type": "string"
+            },
+            "allowGatewayTransit": {
+              "type": "bool",
+              "defaultValue": false
+            },
+            "useRemoteGateways": {
+              "type": "bool",
+              "defaultValue": false
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/virtualNetworks/virtualNetworkPeerings",
+              "apiVersion": "2023-11-01",
+              "name": "[format('{0}/{1}', parameters('localVnetName'), parameters('peeringName'))]",
+              "properties": {
+                "remoteVirtualNetwork": {
+                  "id": "[parameters('remoteVnetId')]"
+                },
+                "allowVirtualNetworkAccess": true,
+                "allowForwardedTraffic": true,
+                "allowGatewayTransit": "[parameters('allowGatewayTransit')]",
+                "useRemoteGateways": "[parameters('useRemoteGateways')]"
+              }
+            }
+          ],
+          "outputs": {
+            "peeringId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/virtualNetworks/virtualNetworkPeerings', parameters('localVnetName'), parameters('peeringName'))]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('resourceGroupNames').connectivity), 'Microsoft.Resources/deployments', 'hub')]",
+        "spokeNetworks"
+      ]
+    },
+    {
+      "copy": {
+        "name": "spokeToHubPeering",
+        "count": "[length(variables('enabledSpokes'))]"
+      },
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('spoke-to-hub-{0}', variables('enabledSpokes')[copyIndex()].name)]",
+      "resourceGroup": "[variables('enabledSpokes')[copyIndex()].resourceGroupName]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "localVnetName": {
+            "value": "[format('vnet-{0}-{1}', parameters('prefix'), variables('enabledSpokes')[copyIndex()].name)]"
+          },
+          "peeringName": {
+            "value": "[format('peer-{0}-hub', variables('enabledSpokes')[copyIndex()].name)]"
+          },
+          "remoteVnetId": {
+            "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('resourceGroupNames').connectivity), 'Microsoft.Resources/deployments', 'hub'), '2025-04-01').outputs.hubVnetId.value]"
+          },
+          "useRemoteGateways": {
+            "value": true
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.44.1.10279",
+              "templateHash": "7832937595657017504"
+            }
+          },
+          "parameters": {
+            "localVnetName": {
+              "type": "string"
+            },
+            "peeringName": {
+              "type": "string"
+            },
+            "remoteVnetId": {
+              "type": "string"
+            },
+            "allowGatewayTransit": {
+              "type": "bool",
+              "defaultValue": false
+            },
+            "useRemoteGateways": {
+              "type": "bool",
+              "defaultValue": false
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/virtualNetworks/virtualNetworkPeerings",
+              "apiVersion": "2023-11-01",
+              "name": "[format('{0}/{1}', parameters('localVnetName'), parameters('peeringName'))]",
+              "properties": {
+                "remoteVirtualNetwork": {
+                  "id": "[parameters('remoteVnetId')]"
+                },
+                "allowVirtualNetworkAccess": true,
+                "allowForwardedTraffic": true,
+                "allowGatewayTransit": "[parameters('allowGatewayTransit')]",
+                "useRemoteGateways": "[parameters('useRemoteGateways')]"
+              }
+            }
+          ],
+          "outputs": {
+            "peeringId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/virtualNetworks/virtualNetworkPeerings', parameters('localVnetName'), parameters('peeringName'))]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('resourceGroupNames').connectivity), 'Microsoft.Resources/deployments', 'hub')]",
+        "spokeNetworks"
+      ]
+    },
+    {
+      "condition": "[parameters('enableMonitoring')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "monitoring",
+      "resourceGroup": "[parameters('resourceGroupNames').monitoring]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "workspaceName": {
+            "value": "[format('law-{0}-{1}', parameters('prefix'), parameters('location'))]"
+          },
+          "tags": {
+            "value": "[variables('baseTags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.44.1.10279",
+              "templateHash": "17274190727562400569"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string"
+            },
+            "workspaceName": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {}
+            },
+            "retentionInDays": {
+              "type": "int",
+              "defaultValue": 30
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.OperationalInsights/workspaces",
+              "apiVersion": "2023-09-01",
+              "name": "[parameters('workspaceName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "sku": {
+                  "name": "PerGB2018"
+                },
+                "retentionInDays": "[parameters('retentionInDays')]",
+                "features": {
+                  "enableLogAccessUsingOnlyResourcePermissions": true
+                }
+              }
+            }
+          ],
+          "outputs": {
+            "workspaceId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]"
+            },
+            "workspaceCustomerId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName')), '2023-09-01').customerId]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', parameters('resourceGroupNames').monitoring)]"
+      ]
+    }
+  ],
+  "outputs": {
+    "hubVnetId": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('resourceGroupNames').connectivity), 'Microsoft.Resources/deployments', 'hub'), '2025-04-01').outputs.hubVnetId.value]"
+    },
+    "spokeVnetIds": {
+      "type": "array",
+      "copy": {
+        "count": "[length(variables('enabledSpokes'))]",
+        "input": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('enabledSpokes')[copyIndex()].resourceGroupName), 'Microsoft.Resources/deployments', format('spoke-{0}', copyIndex())), '2025-04-01').outputs.spokeVnetId.value]"
+      }
+    }
+  }
+}
