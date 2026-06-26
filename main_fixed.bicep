@@ -10,7 +10,6 @@ param resourceGroupNames object = {
   security: 'rg-alz-security'
 }
 
-// Feature flags
 param enableFirewall bool = false
 param enableBastion bool = false
 param enableVpnGateway bool = false
@@ -18,7 +17,6 @@ param enableDdos bool = false
 param enableNatGateway bool = false
 param enableMonitoring bool = false
 
-// Hub config
 param hubAddressSpace string = '10.0.0.0/16'
 
 param hubSubnetCidrs object = {
@@ -29,7 +27,7 @@ param hubSubnetCidrs object = {
   management: '10.0.4.0/24'
 }
 
-// ✅ DEFAULT: prod + nonprod
+// ✅ Default: prod + nonprod
 param spokeConfigurations array = [
   {
     name: 'nonprod'
@@ -65,7 +63,7 @@ var baseTags = union({
 
 var enabledSpokes = spokeConfigurations
 
-// ✅ RGs
+// ✅ Resource Groups
 resource connectivityRg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
   name: resourceGroupNames.connectivity
   location: location
@@ -133,7 +131,7 @@ module spokeNetworks 'modules/spokeNetwork.bicep' = [
   }
 ]
 
-// ✅ ✅ ✅ HUB → SPOKE PEERING
+// ✅ ✅ HUB → SPOKE 
 module hubToSpokePeering 'modules/vnetPeering.bicep' = [
   for (spoke, i) in enabledSpokes: {
     name: 'hub-to-${spoke.name}'
@@ -148,11 +146,12 @@ module hubToSpokePeering 'modules/vnetPeering.bicep' = [
       localVnetName: hubNetwork.outputs.hubVnetName
       peeringName: 'peer-hub-${spoke.name}'
       remoteVnetId: spokeNetworks[i].outputs.spokeVnetId
+      allowGatewayTransit: true   // ✅ ✅ FIX
     }
   }
 ]
 
-// ✅ ✅ ✅ SPOKE → HUB PEERING
+// ✅ SPOKE → HUB
 module spokeToHubPeering 'modules/vnetPeering.bicep' = [
   for (spoke, i) in enabledSpokes: {
     name: 'spoke-to-hub-${spoke.name}'
@@ -172,7 +171,7 @@ module spokeToHubPeering 'modules/vnetPeering.bicep' = [
   }
 ]
 
-// ✅ ✅ OPTIONAL MONITORING
+// ✅ OPTIONAL MONITORING
 module monitoring 'modules/monitoring.bicep' = if (enableMonitoring) {
   name: 'monitoring'
   scope: resourceGroup(resourceGroupNames.monitoring)
