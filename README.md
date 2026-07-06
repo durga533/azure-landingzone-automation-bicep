@@ -11,13 +11,10 @@ The solution follows a modular and configurable design, enabling customers to:
 - Avoid unnecessary cost and over-engineering at initial stages
 - Scale progressively as Azure adoption matures
 
-<<<<<<< HEAD
 This makes the solution ideal for SME customers, proof-of-concept environments, pilot projects, migration engagements, and phased enterprise adoption.
 
 The current implementation includes a Hub network, Production and Non-Production spoke environments, optional security services, optional monitoring, and automated VNet peering between environments.
 =======
-This makes the solution ideal for **PoCs, and phased enterprise adoption**.
->>>>>>> 082af84d76aed2568601b3980dd83ef0c72ed22d
 
 ---
 
@@ -331,12 +328,4 @@ This solution is intended to provide a flexible foundation that can be adapted t
 ---
 =======
 ``
-----
 
-----
-**## Disclaimer 
-This sample is provided as a reference implementation.
-Review networking, security, governance, and compliance requirements before production use**
-
------
->>>>>>> 082af84d76aed2568601b3980dd83ef0c72ed22d
