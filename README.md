@@ -174,3 +174,6 @@ az deployment sub create \
   --template-file ./main.bicep \
   --parameters ./samples/minimal.parameters.json
 ``
+
+_This sample is provided as a reference implementation.
+Review networking, security, governance, and compliance requirements before production use._
