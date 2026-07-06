@@ -2,175 +2,325 @@
 
 ## Overview
 
-This repository provides a **flexible Azure Landing Zone** built using Bicep, designed to help organizations rapidly establish a secure, scalable, and cost‑effective Azure foundation.
+This repository provides a flexible Azure Landing Zone built using Bicep, designed to help organizations rapidly establish a secure, scalable, and cost-effective Azure foundation.
 
-This solution follows a **modular and configurable design**, enabling customers to:
+The solution follows a modular and configurable design, enabling customers to:
 
-- Deploy a **minimal viable landing zone** quickly  
-- Enable advanced capabilities **only when needed**  
-- Avoid unnecessary cost and over‑engineering at initial stages  
+- Deploy a minimal viable landing zone quickly
+- Enable advanced capabilities only when needed
+- Avoid unnecessary cost and over-engineering at initial stages
+- Scale progressively as Azure adoption matures
 
-This makes the solution ideal for **SME customers, PoCs, and phased enterprise adoption**.
+This makes the solution ideal for SME customers, proof-of-concept environments, pilot projects, migration engagements, and phased enterprise adoption.
+
+The current implementation includes a Hub network, Production and Non-Production spoke environments, optional security services, optional monitoring, and automated VNet peering between environments.
 
 ---
 
 ## Architecture
 
-The solution implements a **Hub-and-Spoke network topology**, a recommended Azure architecture pattern for scalability and security.
+The solution implements a Hub-and-Spoke network topology, a recommended Azure architecture pattern for scalability, security, and centralized management.
 
-### 🔹 Hub Network (Shared Infrastructure)
+### Hub Network (Shared Infrastructure)
 
-The Hub Virtual Network acts as the **central connectivity layer**, hosting shared infrastructure services.
+The Hub Virtual Network acts as the central connectivity layer and hosts shared services.
 
 It provides:
-- Controlled network routing
+
 - Centralized connectivity
-- Optional shared security services
+- Network routing
+- Security controls
+- Shared platform services
 
 Optional hub components include:
-- Azure Firewall (centralized network security)
-- Azure Bastion (secure VM access without public IP)
-- VPN Gateway (hybrid connectivity)
-- Private DNS (for private endpoint resolution)
+
+- Azure Firewall
+- Azure Bastion
+- VPN Gateway
+- Private DNS Integration
+- DDoS Protection
 
 ---
 
-### 🔹 Spoke Networks (Application Workloads)
+### Production and Non-Production Spokes
 
-Spoke networks represent **application environments**, such as:
+By default, the solution deploys dedicated Production and Non-Production spoke networks.
 
-- Development
-- Testing
-- Production
+Each spoke contains:
 
-Each spoke includes structured subnets:
+- Frontend subnet
+- Application subnet
+- Database subnet
+- Management subnet
+- Private Endpoint subnet
 
-- Frontend subnet  
-- Application subnet  
-- Database subnet  
-- Management subnet  
-- Private Endpoints subnet  
+The spokes are connected to the Hub using VNet Peering.
 
-Spokes are connected to the hub using **VNet Peering**.
+Additional spoke environments can be added through configuration to support specific business units, applications, development environments, or testing environments.
 
 ---
 
-### 🔹 Platform Services (Optional)
+### Platform Services (Optional)
 
-Depending on deployment choices, the landing zone can include:
+The landing zone supports optional shared services such as:
 
-- Log Analytics (Monitoring and diagnostics)
-- Key Vault (Secrets and key management)
-- NAT Gateway (Outbound connectivity control)
+- Log Analytics Workspace
+- Key Vault
+- Private DNS Zones
+- Monitoring and Diagnostics
+- NAT Gateway
 
 ---
 
 ## Key Features
 
-### ✅ Flexible Deployment
+### Flexible Deployment
 
-- No mandatory components  
-- All major services are optional  
-- Default values provided for quick deployment  
-
----
-
-### ✅ Cost Optimization
-
-- Expensive services are disabled by default  
-- Pay only for what you enable  
-- Suitable for small and incremental deployments  
+- No mandatory advanced services
+- Parameter-driven configuration
+- Easy to customize
+- Suitable for small and large deployments
 
 ---
 
-### ✅ Modular Design
+### Cost Optimization
 
-- Separate modules for networking, security, and monitoring  
-- Easy to extend and customize  
-- Reusable across multiple environments  
-
----
-
-### ✅ Secure by Design
-
-- Subnet-level segmentation  
-- NSG-based traffic control  
-- Support for private connectivity  
-- Optional enterprise security layers  
+- Expensive services are disabled by default
+- Deploy only the components required
+- Scale services as customer maturity increases
 
 ---
 
-## What Gets Deployed (Minimal Setup)
+### Modular Design
+
+- Separate networking modules
+- Separate monitoring modules
+- Separate security modules
+- Easy to extend and reuse
+
+---
+
+### Secure by Design
+
+- Network segmentation
+- NSG-based traffic controls
+- Optional Firewall
+- Optional Bastion
+- Optional VPN Gateway
+- Optional Private Endpoints
+
+---
+
+## What Gets Deployed
+
+### Minimal Setup (Default Configuration)
 
 With default parameters, the deployment creates:
 
-- Hub Resource Group  
-- Hub Virtual Network  
-- One Spoke Virtual Network  
-- Subnets in spoke  
-- Network Security Groups (NSGs)  
-- VNet Peering (Hub ↔ Spoke)  
+- Hub Resource Group
+- Hub Virtual Network
+- Production Spoke Virtual Network
+- Non-Production Spoke Virtual Network
+- Network Security Groups (NSGs)
+- Hub ↔ Spoke VNet Peering
 
-This provides a clean, isolated foundation for workloads.
+This provides a scalable landing zone foundation suitable for both production and non-production workloads.
 
 ---
 
-## Optional Features (User-Controlled)
+### Full Deployment (All Optional Features Enabled)
 
-The following features can be enabled during deployment:
+When all optional features are enabled, the deployment creates:
+
+#### Connectivity Layer
+
+- Hub Resource Group
+- Hub Virtual Network
+- Azure Firewall
+- Azure Bastion
+- VPN Gateway
+- Public IPs required for Firewall, Bastion, and VPN Gateway
+- Gateway Transit enabled for spoke connectivity
+
+#### Workload Layer
+
+- Production Spoke Virtual Network
+- Non-Production Spoke Virtual Network
+- Frontend subnets
+- Application subnets
+- Database subnets
+- Management subnets
+- Private Endpoint subnets
+- Network Security Groups (NSGs)
+- NAT Gateway
+- Full Hub ↔ Spoke VNet Peering
+
+#### Platform Services
+
+- Log Analytics Workspace
+- Private DNS Zones
+- Private DNS Zone Links
+
+#### Security Services
+
+- Key Vault
+- RBAC-enabled Key Vault administration
+
+This configuration provides a production-ready hub-and-spoke landing zone with centralized networking, optional security controls, monitoring, and workload isolation.
+
+---
+
+## Optional Features
 
 | Feature | Description |
-|--------|------------|
+|----------|-------------|
 | Azure Firewall | Centralized network security |
-| Bastion | Secure remote access without public IP |
+| Azure Bastion | Secure VM access without public IPs |
 | VPN Gateway | Hybrid connectivity to on-premises |
 | NAT Gateway | Controlled outbound internet traffic |
-| Monitoring | Log Analytics workspace |
-| Key Vault | Secure storage for secrets |
+| Monitoring | Log Analytics Workspace |
+| Key Vault | Secrets and key management |
+| Private DNS | Private endpoint name resolution |
+| DDoS Protection | Network protection for public-facing services |
 
 ---
 
 ## Deployment Options
 
-### 🔹 Option 1 — Azure Portal (Recommended)
+### Option 1 – Azure Portal (Recommended)
 
-This is the simplest and most user-friendly approach.
+1. Open Azure Portal
+2. Search for:
+   ```
+   Deploy a custom template
+   ```
+3. Select:
+   ```
+   Build your own template in the editor
+   ```
+4. Upload:
+   ```
+   main.json
+   ```
+5. Provide the required parameters
+6. Select:
+   ```
+   Review + Create
+   ```
+7. Deploy the landing zone
 
-1. Open **Azure Portal**  
-2. Search for:  
-   `Deploy a custom template`  
-3. Select:  
-   `Build your own template in the editor`  
-4. Upload the file:  
-   `main.json`  
-5. Provide required inputs:  
-   - Prefix  
-   - Region  
-   - CIDR ranges  
-   - Enable / disable features (Firewall, Bastion, etc.)  
-6. Click:  
-   `Review + Create → Create`  
-
-✅ This provides a guided GUI experience.
+This method provides a simple GUI-driven deployment experience.
 
 ---
 
-### 🔹 Option 2 — Azure CLI (Advanced Users)
+### Option 2 – Azure CLI
+
+Validate deployment:
 
 ```bash
 az deployment sub validate \
   --location eastus \
   --template-file ./main.bicep \
   --parameters ./samples/minimal.parameters.json
+```
 
+Preview deployment:
+
+```bash
 az deployment sub what-if \
   --location eastus \
   --template-file ./main.bicep \
   --parameters ./samples/minimal.parameters.json
+```
 
+Deploy landing zone:
+
+```bash
 az deployment sub create \
   --name landingzone-$(date +%Y%m%d%H%M%S) \
   --location eastus \
   --template-file ./main.bicep \
   --parameters ./samples/minimal.parameters.json
-``
+```
+
+---
+
+## Configuration Flexibility
+
+The deployment can be customized through parameters to:
+
+- Modify CIDR ranges
+- Add or remove spoke environments
+- Enable or disable security features
+- Enable or disable monitoring
+- Customize networking components
+- Adjust resource naming conventions
+
+All optional services can be enabled later without redesigning the landing zone.
+
+---
+
+## Cost Considerations
+
+### Important
+
+Deploying Azure resources incurs charges within your Azure subscription.
+
+Customers should carefully review the selected options before deployment.
+
+The following services typically contribute significant recurring costs:
+
+- Azure Firewall
+- Azure Bastion
+- VPN Gateway
+- NAT Gateway
+- Log Analytics
+- DDoS Protection
+- Backup Services
+
+The default deployment is intentionally designed to provide a lightweight starting point. Customers are encouraged to validate costs using the Azure Pricing Calculator and enable additional services only when required.
+
+Before deploying into production environments:
+
+- Review estimated monthly costs
+- Validate architecture requirements
+- Confirm compliance and governance requirements
+- Use `what-if` deployments to understand proposed changes
+
+---
+
+## Recommended Use Cases
+
+This landing zone is suitable for:
+
+- Azure Proof of Concepts
+- SME customers
+- Migration Landing Zones
+- Disaster Recovery environments
+- Application modernization projects
+- Enterprise workload onboarding
+
+---
+
+## Future Enhancements
+
+The solution can be further extended to align with enterprise-scale Cloud Adoption Framework (CAF) patterns, including:
+
+- Azure Policy assignments
+- Management Group hierarchy
+- RBAC governance
+- Defender for Cloud integration
+- Centralized logging standards
+- Enterprise compliance controls
+
+---
+
+## Disclaimer
+
+This repository is provided as a reference implementation and deployment accelerator.
+
+Customers should review networking, governance, security, compliance, and operational requirements prior to production deployment.
+
+This solution is intended to provide a flexible foundation that can be adapted to organizational standards and requirements.
+
+---
