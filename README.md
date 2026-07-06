@@ -175,5 +175,6 @@ az deployment sub create \
   --parameters ./samples/minimal.parameters.json
 ``
 
-_This sample is provided as a reference implementation.
-Review networking, security, governance, and compliance requirements before production use._
+### Disclaimer 
+This sample is provided as a reference implementation.
+Review networking, security, governance, and compliance requirements before production use
