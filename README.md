@@ -10,7 +10,7 @@ This solution follows a **modular and configurable design**, enabling customers 
 - Enable advanced capabilities **only when needed**  
 - Avoid unnecessary cost and over‑engineering at initial stages  
 
-This makes the solution ideal for **SME customers, PoCs, and phased enterprise adoption**.
+This makes the solution ideal for **PoCs, and phased enterprise adoption**.
 
 ---
 
@@ -174,6 +174,8 @@ az deployment sub create \
   --template-file ./main.bicep \
   --parameters ./samples/minimal.parameters.json
 ``
+----
+
 
 ### Disclaimer 
 This sample is provided as a reference implementation.
