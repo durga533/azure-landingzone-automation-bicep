@@ -176,7 +176,9 @@ az deployment sub create \
 ``
 ----
 
-
-### Disclaimer 
+----
+**## Disclaimer 
 This sample is provided as a reference implementation.
-Review networking, security, governance, and compliance requirements before production use
+Review networking, security, governance, and compliance requirements before production use**
+
+-----
