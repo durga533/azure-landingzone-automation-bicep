@@ -1,3 +1,20 @@
+---
+page_type: sample
+languages:
+- bicep
+products:
+- azure
+name: Flexible Azure Landing Zone (Bicep-Based)
+urlFragment: flexible-azure-landing-zone-bicep
+description: Deploy a modular Azure Landing Zone using Bicep with hub-spoke networking, optional security controls, monitoring, and scalable enterprise-ready architecture.
+extensions:
+created-by: Durga Prasad Katrapally
+solution-type: landing-zone
+architecture: hub-spoke
+deployment-scope: subscription
+---
+
+
 # Flexible Azure Landing Zone (Bicep-Based)
 
 ## Overview
