@@ -2,18 +2,15 @@
 page_type: sample
 languages:
 - bicep
+- json
 products:
 - azure
+- azure-resource-manager
 name: Flexible Azure Landing Zone (Bicep-Based)
 urlFragment: flexible-azure-landing-zone-bicep
-description: Deploy a modular Azure Landing Zone using Bicep with hub-spoke networking, optional security controls, monitoring, and scalable enterprise-ready architecture.
-extensions:
-created-by: Durga Prasad Katrapally
-solution-type: landing-zone
-architecture: hub-spoke
-deployment-scope: subscription
+description: Deploy a modular Azure landing zone using Bicep with hub-spoke networking, optional security controls, monitoring and scalable architecture.
 ---
-
+<!-- YAML front-matter schema: https://review.learn.microsoft.com/en-us/help/contribute/samples/process/onboarding?branch=main#supported-metadata-fields-for-readmemd -->
 
 # Flexible Azure Landing Zone (Bicep-Based)
 
@@ -31,7 +28,6 @@ The solution follows a modular and configurable design, enabling customers to:
 This makes the solution ideal for SME customers, proof-of-concept environments, pilot projects, migration engagements, and phased enterprise adoption.
 
 The current implementation includes a Hub network, Production and Non-Production spoke environments, optional security services, optional monitoring, and automated VNet peering between environments.
-=======
 
 ---
 
@@ -140,7 +136,7 @@ With default parameters, the deployment creates:
 - Production Spoke Virtual Network
 - Non-Production Spoke Virtual Network
 - Network Security Groups (NSGs)
-- Hub ↔ Spoke VNet Peering
+- Hub â†” Spoke VNet Peering
 
 This provides a scalable landing zone foundation suitable for both production and non-production workloads.
 
@@ -171,7 +167,7 @@ When all optional features are enabled, the deployment creates:
 - Private Endpoint subnets
 - Network Security Groups (NSGs)
 - NAT Gateway
-- Full Hub ↔ Spoke VNet Peering
+- Full Hub â†” Spoke VNet Peering
 
 #### Platform Services
 
@@ -205,7 +201,7 @@ This configuration provides a production-ready hub-and-spoke landing zone with c
 
 ## Deployment Options
 
-### Option 1 – Azure Portal (Recommended)
+### Option 1 â€“ Azure Portal (Recommended)
 
 1. Open Azure Portal
 2. Search for:
@@ -231,7 +227,7 @@ This method provides a simple GUI-driven deployment experience.
 
 ---
 
-### Option 2 – Azure CLI
+### Option 2 â€“ Azure CLI
 
 Validate deployment:
 
@@ -259,7 +255,6 @@ az deployment sub create \
   --location eastus \
   --template-file ./main.bicep \
   --parameters ./samples/minimal.parameters.json
-<<<<<<< HEAD
 ```
 
 ---
@@ -344,5 +339,14 @@ This solution is intended to provide a flexible foundation that can be adapted t
 
 ---
 
+## Contributing
 
+This project welcomes contributions and suggestions. See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
+## License
+
+Licensed under the [MIT License](LICENSE).
+
+## Trademarks
+
+This project may contain trademarks or logos for projects, products, or services. Authorized use of Microsoft trademarks or logos is subject to and must follow [Microsoft's Trademark & Brand Guidelines](https://www.microsoft.com/legal/intellectualproperty/trademarks/usage/general). Use of Microsoft trademarks or logos in modified versions of this project must not cause confusion or imply Microsoft sponsorship. Any use of third-party trademarks or logos is subject to those third-party's policies.

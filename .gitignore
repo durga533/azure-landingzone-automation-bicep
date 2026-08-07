@@ -1,0 +1,25 @@
+# Azure / Bicep
+*.bicepparam.local
+.bicep/
+bicepconfig.local.json
+
+# Local parameter files that may contain tenant or subscription values
+*.local.parameters.json
+*.secrets.json
+
+# Azure CLI / deployment output
+*.deployment.json
+what-if-output.txt
+
+# Editors
+.vscode/
+.idea/
+*.code-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
