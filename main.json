@@ -4,8 +4,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.44.1.10279",
-      "templateHash": "15825469258551058228"
+      "version": "0.45.15.27210",
+      "templateHash": "1732640043639606335"
     }
   },
   "parameters": {
@@ -175,8 +175,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.44.1.10279",
-              "templateHash": "225130835955422718"
+              "version": "0.45.15.27210",
+              "templateHash": "5208781118601218680"
             }
           },
           "parameters": {
@@ -518,8 +518,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.44.1.10279",
-              "templateHash": "310094584435187794"
+              "version": "0.45.15.27210",
+              "templateHash": "5575846070460872684"
             }
           },
           "parameters": {
@@ -756,7 +756,7 @@
             "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('enabledSpokes')[copyIndex()].resourceGroupName), 'Microsoft.Resources/deployments', format('spoke-{0}', copyIndex())), '2025-04-01').outputs.spokeVnetId.value]"
           },
           "allowGatewayTransit": {
-            "value": true
+            "value": "[parameters('enableVpnGateway')]"
           }
         },
         "template": {
@@ -765,8 +765,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.44.1.10279",
-              "templateHash": "7832937595657017504"
+              "version": "0.45.15.27210",
+              "templateHash": "12093733235620773399"
             }
           },
           "parameters": {
@@ -842,7 +842,7 @@
             "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('resourceGroupNames').connectivity), 'Microsoft.Resources/deployments', 'hub'), '2025-04-01').outputs.hubVnetId.value]"
           },
           "useRemoteGateways": {
-            "value": true
+            "value": "[parameters('enableVpnGateway')]"
           }
         },
         "template": {
@@ -851,8 +851,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.44.1.10279",
-              "templateHash": "7832937595657017504"
+              "version": "0.45.15.27210",
+              "templateHash": "12093733235620773399"
             }
           },
           "parameters": {
@@ -931,8 +931,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.44.1.10279",
-              "templateHash": "17274190727562400569"
+              "version": "0.45.15.27210",
+              "templateHash": "628810230120564098"
             }
           },
           "parameters": {

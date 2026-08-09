@@ -146,7 +146,7 @@ module hubToSpokePeering 'modules/vnetPeering.bicep' = [
       localVnetName: hubNetwork.outputs.hubVnetName
       peeringName: 'peer-hub-${spoke.name}'
       remoteVnetId: spokeNetworks[i].outputs.spokeVnetId
-      allowGatewayTransit: true   // ✅ ✅ FIX
+      allowGatewayTransit: enableVpnGateway
     }
   }
 ]
@@ -166,7 +166,7 @@ module spokeToHubPeering 'modules/vnetPeering.bicep' = [
       localVnetName: 'vnet-${prefix}-${spoke.name}'
       peeringName: 'peer-${spoke.name}-hub'
       remoteVnetId: hubNetwork.outputs.hubVnetId
-      useRemoteGateways: true
+      useRemoteGateways: enableVpnGateway
     }
   }
 ]
