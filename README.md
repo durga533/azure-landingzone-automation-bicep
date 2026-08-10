@@ -3,11 +3,13 @@ page_type: sample
 languages:
 - bicep
 - json
+- azdeveloper
 products:
 - azure
 - azure-resource-manager
+- azure-virtual-network
 name: Flexible Azure Landing Zone (Bicep-Based)
-urlFragment: flexible-azure-landing-zone-bicep
+urlFragment: azure-landingzone-setup
 description: Deploy a modular Azure landing zone using Bicep with hub-spoke networking, optional security controls, monitoring and scalable architecture.
 ---
 <!-- YAML front-matter schema: https://review.learn.microsoft.com/en-us/help/contribute/samples/process/onboarding?branch=main#supported-metadata-fields-for-readmemd -->
@@ -136,7 +138,7 @@ With default parameters, the deployment creates:
 - Production Spoke Virtual Network
 - Non-Production Spoke Virtual Network
 - Network Security Groups (NSGs)
-- Hub â†” Spoke VNet Peering
+- Hub to spoke VNet peering
 
 This provides a scalable landing zone foundation suitable for both production and non-production workloads.
 
@@ -167,7 +169,7 @@ When all optional features are enabled, the deployment creates:
 - Private Endpoint subnets
 - Network Security Groups (NSGs)
 - NAT Gateway
-- Full Hub â†” Spoke VNet Peering
+- Full Hub to spoke VNet peering
 
 #### Platform Services
 
@@ -201,7 +203,36 @@ This configuration provides a production-ready hub-and-spoke landing zone with c
 
 ## Deployment Options
 
-### Option 1 â€“ Azure Portal (Recommended)
+### Option 1 – Azure Developer CLI (Fastest)
+
+Deploy the entire landing zone with a single command using the [Azure Developer CLI](https://learn.microsoft.com/azure/developer/azure-developer-cli/overview):
+
+```bash
+azd init -t durga533/azure-landingzone-setup
+azd up
+```
+
+`azd` prompts for an environment name, subscription and region, then provisions everything at subscription scope.
+
+Change the resource name prefix before deploying:
+
+```bash
+azd env set ALZ_PREFIX contoso
+```
+
+Preview changes without deploying:
+
+```bash
+azd provision --preview
+```
+
+Remove everything:
+
+```bash
+azd down
+```
+
+### Option 2 – Azure Portal
 
 1. Open Azure Portal
 2. Search for:
@@ -227,7 +258,7 @@ This method provides a simple GUI-driven deployment experience.
 
 ---
 
-### Option 2 â€“ Azure CLI
+### Option 3 – Azure CLI
 
 Validate deployment:
 

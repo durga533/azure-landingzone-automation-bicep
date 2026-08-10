@@ -5,17 +5,24 @@
     "_generator": {
       "name": "bicep",
       "version": "0.45.15.27210",
-      "templateHash": "1732640043639606335"
+      "templateHash": "16111680134700976443"
     }
   },
   "parameters": {
+    "environmentName": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Name of the azd environment. Set automatically by the Azure Developer CLI. Leave empty when deploying with the Azure CLI or the portal."
+      }
+    },
     "prefix": {
       "type": "string",
       "defaultValue": "alz"
     },
     "location": {
       "type": "string",
-      "defaultValue": "eastus"
+      "defaultValue": "[deployment().location]"
     },
     "tags": {
       "type": "object",
@@ -100,7 +107,7 @@
     }
   },
   "variables": {
-    "baseTags": "[union(createObject('deployedBy', 'bicep'), parameters('tags'))]",
+    "baseTags": "[union(createObject('deployedBy', 'bicep'), if(empty(parameters('environmentName')), createObject(), createObject('azd-env-name', parameters('environmentName'))), parameters('tags'))]",
     "enabledSpokes": "[parameters('spokeConfigurations')]"
   },
   "resources": [

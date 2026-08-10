@@ -1,7 +1,10 @@
 targetScope = 'subscription'
 
+@description('Name of the azd environment. Set automatically by the Azure Developer CLI. Leave empty when deploying with the Azure CLI or the portal.')
+param environmentName string = ''
+
 param prefix string = 'alz'
-param location string = 'eastus'
+param location string = deployment().location
 param tags object = {}
 
 param resourceGroupNames object = {
@@ -59,6 +62,8 @@ param spokeConfigurations array = [
 
 var baseTags = union({
   deployedBy: 'bicep'
+}, empty(environmentName) ? {} : {
+  'azd-env-name': environmentName
 }, tags)
 
 var enabledSpokes = spokeConfigurations
