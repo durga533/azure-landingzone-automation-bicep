@@ -16,7 +16,6 @@ param resourceGroupNames object = {
 param enableFirewall bool = false
 param enableBastion bool = false
 param enableVpnGateway bool = false
-param enableDdos bool = false
 param enableNatGateway bool = false
 param enableMonitoring bool = false
 

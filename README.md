@@ -53,8 +53,6 @@ Optional hub components include:
 - Azure Firewall
 - Azure Bastion
 - VPN Gateway
-- Private DNS Integration
-- DDoS Protection
 
 ---
 
@@ -78,12 +76,9 @@ Additional spoke environments can be added through configuration to support spec
 
 ### Platform Services (Optional)
 
-The landing zone supports optional shared services such as:
+The landing zone supports the following optional shared services:
 
 - Log Analytics Workspace
-- Key Vault
-- Private DNS Zones
-- Monitoring and Diagnostics
 - NAT Gateway
 
 ---
@@ -118,12 +113,12 @@ The landing zone supports optional shared services such as:
 
 ### Secure by Design
 
-- Network segmentation
-- NSG-based traffic controls
+- Network segmentation across hub and spokes
+- NSG-based traffic controls on every spoke subnet
 - Optional Firewall
 - Optional Bastion
 - Optional VPN Gateway
-- Optional Private Endpoints
+- Dedicated private endpoint subnet in each spoke
 
 ---
 
@@ -133,12 +128,15 @@ The landing zone supports optional shared services such as:
 
 With default parameters, the deployment creates:
 
-- Hub Resource Group
-- Hub Virtual Network
-- Production Spoke Virtual Network
-- Non-Production Spoke Virtual Network
-- Network Security Groups (NSGs)
-- Hub to spoke VNet peering
+- Connectivity resource group
+- Hub virtual network with an Azure DNS subnet and a management subnet
+- Production spoke resource group and virtual network
+- Non-production spoke resource group and virtual network
+- Frontend, application, database, management and private endpoint subnets in each spoke
+- A network security group for every spoke subnet (10 in total)
+- Hub to spoke and spoke to hub virtual network peering
+
+That is 3 resource groups, 3 virtual networks, 10 network security groups and 4 peerings.
 
 This provides a scalable landing zone foundation suitable for both production and non-production workloads.
 
@@ -173,31 +171,22 @@ When all optional features are enabled, the deployment creates:
 
 #### Platform Services
 
-- Log Analytics Workspace
-- Private DNS Zones
-- Private DNS Zone Links
+- Log Analytics Workspace in a dedicated monitoring resource group
 
-#### Security Services
-
-- Key Vault
-- RBAC-enabled Key Vault administration
-
-This configuration provides a production-ready hub-and-spoke landing zone with centralized networking, optional security controls, monitoring, and workload isolation.
+This configuration provides a hub-and-spoke landing zone with centralized networking, optional perimeter security, monitoring, and workload isolation.
 
 ---
 
 ## Optional Features
 
-| Feature | Description |
-|----------|-------------|
-| Azure Firewall | Centralized network security |
-| Azure Bastion | Secure VM access without public IPs |
-| VPN Gateway | Hybrid connectivity to on-premises |
-| NAT Gateway | Controlled outbound internet traffic |
-| Monitoring | Log Analytics Workspace |
-| Key Vault | Secrets and key management |
-| Private DNS | Private endpoint name resolution |
-| DDoS Protection | Network protection for public-facing services |
+| Feature | Parameter | Description |
+|----------|-----------|-------------|
+| Azure Firewall | `enableFirewall` | Centralized network security in the hub |
+| Azure Bastion | `enableBastion` | Secure VM access without public IPs |
+| VPN Gateway | `enableVpnGateway` | Hybrid connectivity, and enables gateway transit on the peerings |
+| NAT Gateway | `enableNatGateway` | Controlled outbound internet traffic from the spokes |
+| Monitoring | `enableMonitoring` | Log Analytics workspace |
+| Private endpoint subnet | `enablePrivateEndpoints` | Dedicated subnet and NSG per spoke (enabled by default) |
 
 ---
 
@@ -296,10 +285,9 @@ The deployment can be customized through parameters to:
 
 - Modify CIDR ranges
 - Add or remove spoke environments
-- Enable or disable security features
-- Enable or disable monitoring
+- Enable or disable the optional components listed above
 - Customize networking components
-- Adjust resource naming conventions
+- Adjust resource naming conventions through the `prefix` parameter
 
 All optional services can be enabled later without redesigning the landing zone.
 
@@ -320,8 +308,6 @@ The following services typically contribute significant recurring costs:
 - VPN Gateway
 - NAT Gateway
 - Log Analytics
-- DDoS Protection
-- Backup Services
 
 The default deployment is intentionally designed to provide a lightweight starting point. Customers are encouraged to validate costs using the Azure Pricing Calculator and enable additional services only when required.
 
@@ -347,16 +333,19 @@ This landing zone is suitable for:
 
 ---
 
-## Future Enhancements
+## Roadmap
 
-The solution can be further extended to align with enterprise-scale Cloud Adoption Framework (CAF) patterns, including:
+The following are not deployed by the current template. Starter modules for some of these are present in `modules/` but are not yet wired into `main.bicep`:
 
-- Azure Policy assignments
-- Management Group hierarchy
-- RBAC governance
+- Key Vault with RBAC administration (`modules/security.bicep`)
+- Azure Policy assignments (`modules/policyAssignments.bicep`)
+- Private DNS zones and virtual network links
+- DDoS Network Protection
+- Management group hierarchy
 - Defender for Cloud integration
-- Centralized logging standards
-- Enterprise compliance controls
+- Centralized logging standards and diagnostic settings
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 

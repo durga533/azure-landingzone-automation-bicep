@@ -17,7 +17,6 @@ param hubSubnetCidrs object = {
 param enableFirewall bool = false
 param enableBastion bool = false
 param enableVpnGateway bool = false
-param enableDdos bool = false
 param enablePrivateDns bool = false
 param privateDnsZoneNames array = []
 
@@ -40,14 +39,7 @@ param bastionSku string = 'Basic'
 ])
 param vpnGatewaySku string = 'VpnGw1AZ'
 
-// ✅ DDoS
-resource ddosPlan 'Microsoft.Network/ddosProtectionPlans@2023-11-01' = if (enableDdos) {
-  name: 'ddos-${prefix}-${location}'
-  location: location
-  tags: tags
-}
-
-// ✅ Subnets
+// Subnets
 var firewallSubnet = enableFirewall ? [
   {
     name: 'AzureFirewallSubnet'

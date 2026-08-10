@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.45.15.27210",
-      "templateHash": "16111680134700976443"
+      "templateHash": "17793403133345000901"
     }
   },
   "parameters": {
@@ -45,10 +45,6 @@
       "defaultValue": false
     },
     "enableVpnGateway": {
-      "type": "bool",
-      "defaultValue": false
-    },
-    "enableDdos": {
       "type": "bool",
       "defaultValue": false
     },
@@ -183,7 +179,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.45.15.27210",
-              "templateHash": "5208781118601218680"
+              "templateHash": "12355625157101636925"
             }
           },
           "parameters": {
@@ -222,10 +218,6 @@
               "defaultValue": false
             },
             "enableVpnGateway": {
-              "type": "bool",
-              "defaultValue": false
-            },
-            "enableDdos": {
               "type": "bool",
               "defaultValue": false
             },
@@ -292,14 +284,6 @@
             "hubSubnets": "[concat(variables('firewallSubnet'), variables('gatewaySubnet'), variables('bastionSubnet'), variables('baseSubnets'))]"
           },
           "resources": [
-            {
-              "condition": "[parameters('enableDdos')]",
-              "type": "Microsoft.Network/ddosProtectionPlans",
-              "apiVersion": "2023-11-01",
-              "name": "[format('ddos-{0}-{1}', parameters('prefix'), parameters('location'))]",
-              "location": "[parameters('location')]",
-              "tags": "[parameters('tags')]"
-            },
             {
               "type": "Microsoft.Network/virtualNetworks",
               "apiVersion": "2023-11-01",

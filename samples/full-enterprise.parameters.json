@@ -1,92 +1,73 @@
-{
-  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
-  "contentVersion": "1.0.0.0",
-  "parameters": {
-    "prefix": {
-      "value": "alzprod"
-    },
-    "location": {
-      "value": "eastus"
-    },
-    "tags": {
-      "value": {
-        "environment": "shared",
-        "application": "landing-zone",
-        "costCenter": "replace-me"
-      }
-    },
-    "enableFirewall": {
-      "value": true
-    },
-    "enableBastion": {
-      "value": true
-    },
-    "enableVpnGateway": {
-      "value": false
-    },
-    "enableDdos": {
-      "value": false
-    },
-    "enableNatGateway": {
-      "value": true
-    },
-    "enableMonitoring": {
-      "value": true
-    },
-    "enablePrivateDns": {
-      "value": true
-    },
-    "enableKeyVault": {
-      "value": true
-    },
-    "enablePolicies": {
-      "value": false
-    },
-    "privateDnsZoneNames": {
-      "value": [
-        "privatelink.vaultcore.azure.net",
-        "privatelink.blob.core.windows.net",
-        "privatelink.database.windows.net"
-      ]
-    },
-    "resourceGroupNames": {
-      "value": {
-        "connectivity": "rg-alz-connectivity",
-        "monitoring": "rg-alz-monitoring",
-        "security": "rg-alz-security"
-      }
-    },
-    "spokeConfigurations": {
-      "value": [
-        {
-          "name": "prod",
-          "environment": "prod",
-          "deploy": true,
-          "resourceGroupName": "rg-alz-prod-network",
-          "addressSpace": "10.10.0.0/16",
-          "subnetCidrs": {
-            "frontend": "10.10.1.0/24",
-            "application": "10.10.2.0/24",
-            "database": "10.10.3.0/24",
-            "privateEndpoints": "10.10.4.0/24",
-            "management": "10.10.5.0/24"
-          }
-        },
-        {
-          "name": "nonprod",
-          "environment": "nonprod",
-          "deploy": true,
-          "resourceGroupName": "rg-alz-nonprod-network",
-          "addressSpace": "10.20.0.0/16",
-          "subnetCidrs": {
-            "frontend": "10.20.1.0/24",
-            "application": "10.20.2.0/24",
-            "database": "10.20.3.0/24",
-            "privateEndpoints": "10.20.4.0/24",
-            "management": "10.20.5.0/24"
-          }
-        }
-      ]
-    }
-  }
+﻿{
+    "$schema":  "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+    "contentVersion":  "1.0.0.0",
+    "parameters":  {
+                       "prefix":  {
+                                      "value":  "alzprod"
+                                  },
+                       "location":  {
+                                        "value":  "eastus"
+                                    },
+                       "tags":  {
+                                    "value":  {
+                                                  "environment":  "shared",
+                                                  "application":  "landing-zone",
+                                                  "costCenter":  "replace-me"
+                                              }
+                                },
+                       "enableFirewall":  {
+                                              "value":  true
+                                          },
+                       "enableBastion":  {
+                                             "value":  true
+                                         },
+                       "enableVpnGateway":  {
+                                                "value":  false
+                                            },
+                       "enableNatGateway":  {
+                                                "value":  true
+                                            },
+                       "enableMonitoring":  {
+                                                "value":  true
+                                            },
+                       "resourceGroupNames":  {
+                                                  "value":  {
+                                                                "connectivity":  "rg-alz-connectivity",
+                                                                "monitoring":  "rg-alz-monitoring",
+                                                                "security":  "rg-alz-security"
+                                                            }
+                                              },
+                       "spokeConfigurations":  {
+                                                   "value":  [
+                                                                 {
+                                                                     "name":  "prod",
+                                                                     "environment":  "prod",
+                                                                     "deploy":  true,
+                                                                     "resourceGroupName":  "rg-alz-prod-network",
+                                                                     "addressSpace":  "10.10.0.0/16",
+                                                                     "subnetCidrs":  {
+                                                                                         "frontend":  "10.10.1.0/24",
+                                                                                         "application":  "10.10.2.0/24",
+                                                                                         "database":  "10.10.3.0/24",
+                                                                                         "privateEndpoints":  "10.10.4.0/24",
+                                                                                         "management":  "10.10.5.0/24"
+                                                                                     }
+                                                                 },
+                                                                 {
+                                                                     "name":  "nonprod",
+                                                                     "environment":  "nonprod",
+                                                                     "deploy":  true,
+                                                                     "resourceGroupName":  "rg-alz-nonprod-network",
+                                                                     "addressSpace":  "10.20.0.0/16",
+                                                                     "subnetCidrs":  {
+                                                                                         "frontend":  "10.20.1.0/24",
+                                                                                         "application":  "10.20.2.0/24",
+                                                                                         "database":  "10.20.3.0/24",
+                                                                                         "privateEndpoints":  "10.20.4.0/24",
+                                                                                         "management":  "10.20.5.0/24"
+                                                                                     }
+                                                                 }
+                                                             ]
+                                               }
+                   }
 }
