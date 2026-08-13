@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.45.15.27210",
-      "templateHash": "17793403133345000901"
+      "templateHash": "1187597401817877745"
     }
   },
   "parameters": {
@@ -18,22 +18,29 @@
     },
     "prefix": {
       "type": "string",
-      "defaultValue": "alz"
+      "defaultValue": "alz",
+      "metadata": {
+        "description": "Prefix used to name all landing zone resources."
+      }
     },
     "location": {
       "type": "string",
-      "defaultValue": "[deployment().location]"
+      "metadata": {
+        "description": "Azure region into which the landing zone is deployed."
+      }
     },
     "tags": {
       "type": "object",
-      "defaultValue": {}
+      "defaultValue": {},
+      "metadata": {
+        "description": "Tags applied to every resource group created by this template."
+      }
     },
     "resourceGroupNames": {
       "type": "object",
-      "defaultValue": {
-        "connectivity": "rg-alz-connectivity",
-        "monitoring": "rg-alz-monitoring",
-        "security": "rg-alz-security"
+      "defaultValue": {},
+      "metadata": {
+        "description": "Optional. Overrides for the platform resource group names. Any name not supplied is derived automatically."
       }
     },
     "enableFirewall": {
@@ -76,7 +83,6 @@
         {
           "name": "nonprod",
           "environment": "nonprod",
-          "resourceGroupName": "rg-alz-nonprod-network",
           "addressSpace": "10.20.0.0/16",
           "subnetCidrs": {
             "frontend": "10.20.1.0/24",
@@ -89,7 +95,6 @@
         {
           "name": "prod",
           "environment": "prod",
-          "resourceGroupName": "rg-alz-prod-network",
           "addressSpace": "10.30.0.0/16",
           "subnetCidrs": {
             "frontend": "10.30.1.0/24",
@@ -99,18 +104,34 @@
             "management": "10.30.5.0/24"
           }
         }
-      ]
+      ],
+      "metadata": {
+        "description": "Spoke environments to deploy. Defaults to one non-production and one production spoke. Omit resourceGroupName to have it derived automatically."
+      }
     }
   },
   "variables": {
-    "baseTags": "[union(createObject('deployedBy', 'bicep'), if(empty(parameters('environmentName')), createObject(), createObject('azd-env-name', parameters('environmentName'))), parameters('tags'))]",
-    "enabledSpokes": "[parameters('spokeConfigurations')]"
+    "copy": [
+      {
+        "name": "enabledSpokes",
+        "count": "[length(parameters('spokeConfigurations'))]",
+        "input": "[union(parameters('spokeConfigurations')[copyIndex('enabledSpokes')], createObject('resourceGroupName', coalesce(tryGet(parameters('spokeConfigurations')[copyIndex('enabledSpokes')], 'resourceGroupName'), format('rg-{0}-{1}-network', variables('nameToken'), parameters('spokeConfigurations')[copyIndex('enabledSpokes')].name))))]"
+      }
+    ],
+    "nameToken": "[if(empty(parameters('environmentName')), parameters('prefix'), format('{0}-{1}', parameters('prefix'), parameters('environmentName')))]",
+    "defaultResourceGroupNames": {
+      "connectivity": "[format('rg-{0}-connectivity', variables('nameToken'))]",
+      "monitoring": "[format('rg-{0}-monitoring', variables('nameToken'))]",
+      "security": "[format('rg-{0}-security', variables('nameToken'))]"
+    },
+    "rgNames": "[union(variables('defaultResourceGroupNames'), parameters('resourceGroupNames'))]",
+    "baseTags": "[union(createObject('deployedBy', 'bicep'), if(empty(parameters('environmentName')), createObject(), createObject('azd-env-name', parameters('environmentName'))), parameters('tags'))]"
   },
   "resources": [
     {
       "type": "Microsoft.Resources/resourceGroups",
       "apiVersion": "2024-03-01",
-      "name": "[parameters('resourceGroupNames').connectivity]",
+      "name": "[variables('rgNames').connectivity]",
       "location": "[parameters('location')]",
       "tags": "[variables('baseTags')]"
     },
@@ -129,7 +150,7 @@
       "condition": "[parameters('enableMonitoring')]",
       "type": "Microsoft.Resources/resourceGroups",
       "apiVersion": "2024-03-01",
-      "name": "[parameters('resourceGroupNames').monitoring]",
+      "name": "[variables('rgNames').monitoring]",
       "location": "[parameters('location')]",
       "tags": "[variables('baseTags')]"
     },
@@ -137,7 +158,7 @@
       "type": "Microsoft.Resources/deployments",
       "apiVersion": "2025-04-01",
       "name": "hub",
-      "resourceGroup": "[parameters('resourceGroupNames').connectivity]",
+      "resourceGroup": "[variables('rgNames').connectivity]",
       "properties": {
         "expressionEvaluationOptions": {
           "scope": "inner"
@@ -179,7 +200,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.45.15.27210",
-              "templateHash": "12355625157101636925"
+              "templateHash": "11976456018323728139"
             }
           },
           "parameters": {
@@ -220,14 +241,6 @@
             "enableVpnGateway": {
               "type": "bool",
               "defaultValue": false
-            },
-            "enablePrivateDns": {
-              "type": "bool",
-              "defaultValue": false
-            },
-            "privateDnsZoneNames": {
-              "type": "array",
-              "defaultValue": []
             },
             "firewallTier": {
               "type": "string",
@@ -457,7 +470,7 @@
         }
       },
       "dependsOn": [
-        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', parameters('resourceGroupNames').connectivity)]"
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgNames').connectivity)]"
       ]
     },
     {
@@ -718,7 +731,7 @@
         }
       },
       "dependsOn": [
-        "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('resourceGroupNames').connectivity), 'Microsoft.Resources/deployments', 'hub')]",
+        "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgNames').connectivity), 'Microsoft.Resources/deployments', 'hub')]",
         "spokeRgs"
       ]
     },
@@ -730,7 +743,7 @@
       "type": "Microsoft.Resources/deployments",
       "apiVersion": "2025-04-01",
       "name": "[format('hub-to-{0}', variables('enabledSpokes')[copyIndex()].name)]",
-      "resourceGroup": "[parameters('resourceGroupNames').connectivity]",
+      "resourceGroup": "[variables('rgNames').connectivity]",
       "properties": {
         "expressionEvaluationOptions": {
           "scope": "inner"
@@ -738,7 +751,7 @@
         "mode": "Incremental",
         "parameters": {
           "localVnetName": {
-            "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('resourceGroupNames').connectivity), 'Microsoft.Resources/deployments', 'hub'), '2025-04-01').outputs.hubVnetName.value]"
+            "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgNames').connectivity), 'Microsoft.Resources/deployments', 'hub'), '2025-04-01').outputs.hubVnetName.value]"
           },
           "peeringName": {
             "value": "[format('peer-hub-{0}', variables('enabledSpokes')[copyIndex()].name)]"
@@ -804,7 +817,7 @@
         }
       },
       "dependsOn": [
-        "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('resourceGroupNames').connectivity), 'Microsoft.Resources/deployments', 'hub')]",
+        "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgNames').connectivity), 'Microsoft.Resources/deployments', 'hub')]",
         "spokeNetworks"
       ]
     },
@@ -830,7 +843,7 @@
             "value": "[format('peer-{0}-hub', variables('enabledSpokes')[copyIndex()].name)]"
           },
           "remoteVnetId": {
-            "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('resourceGroupNames').connectivity), 'Microsoft.Resources/deployments', 'hub'), '2025-04-01').outputs.hubVnetId.value]"
+            "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgNames').connectivity), 'Microsoft.Resources/deployments', 'hub'), '2025-04-01').outputs.hubVnetId.value]"
           },
           "useRemoteGateways": {
             "value": "[parameters('enableVpnGateway')]"
@@ -890,7 +903,7 @@
         }
       },
       "dependsOn": [
-        "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('resourceGroupNames').connectivity), 'Microsoft.Resources/deployments', 'hub')]",
+        "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgNames').connectivity), 'Microsoft.Resources/deployments', 'hub')]",
         "spokeNetworks"
       ]
     },
@@ -899,7 +912,7 @@
       "type": "Microsoft.Resources/deployments",
       "apiVersion": "2025-04-01",
       "name": "monitoring",
-      "resourceGroup": "[parameters('resourceGroupNames').monitoring]",
+      "resourceGroup": "[variables('rgNames').monitoring]",
       "properties": {
         "expressionEvaluationOptions": {
           "scope": "inner"
@@ -973,14 +986,14 @@
         }
       },
       "dependsOn": [
-        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', parameters('resourceGroupNames').monitoring)]"
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('rgNames').monitoring)]"
       ]
     }
   ],
   "outputs": {
     "hubVnetId": {
       "type": "string",
-      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('resourceGroupNames').connectivity), 'Microsoft.Resources/deployments', 'hub'), '2025-04-01').outputs.hubVnetId.value]"
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgNames').connectivity), 'Microsoft.Resources/deployments', 'hub'), '2025-04-01').outputs.hubVnetId.value]"
     },
     "spokeVnetIds": {
       "type": "array",

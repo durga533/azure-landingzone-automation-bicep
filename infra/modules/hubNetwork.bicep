@@ -17,8 +17,6 @@ param hubSubnetCidrs object = {
 param enableFirewall bool = false
 param enableBastion bool = false
 param enableVpnGateway bool = false
-param enablePrivateDns bool = false
-param privateDnsZoneNames array = []
 
 @allowed([
   'Standard'

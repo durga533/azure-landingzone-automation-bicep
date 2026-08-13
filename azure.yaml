@@ -6,5 +6,5 @@ metadata:
 
 infra:
   provider: bicep
-  path: .
+  path: infra
   module: main

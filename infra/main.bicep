@@ -3,15 +3,17 @@ targetScope = 'subscription'
 @description('Name of the azd environment. Set automatically by the Azure Developer CLI. Leave empty when deploying with the Azure CLI or the portal.')
 param environmentName string = ''
 
+@description('Prefix used to name all landing zone resources.')
 param prefix string = 'alz'
-param location string = deployment().location
+
+@description('Azure region into which the landing zone is deployed.')
+param location string
+
+@description('Tags applied to every resource group created by this template.')
 param tags object = {}
 
-param resourceGroupNames object = {
-  connectivity: 'rg-alz-connectivity'
-  monitoring: 'rg-alz-monitoring'
-  security: 'rg-alz-security'
-}
+@description('Optional. Overrides for the platform resource group names. Any name not supplied is derived automatically.')
+param resourceGroupNames object = {}
 
 param enableFirewall bool = false
 param enableBastion bool = false
@@ -29,12 +31,11 @@ param hubSubnetCidrs object = {
   management: '10.0.4.0/24'
 }
 
-// ✅ Default: prod + nonprod
+@description('Spoke environments to deploy. Defaults to one non-production and one production spoke. Omit resourceGroupName to have it derived automatically.')
 param spokeConfigurations array = [
   {
     name: 'nonprod'
     environment: 'nonprod'
-    resourceGroupName: 'rg-alz-nonprod-network'
     addressSpace: '10.20.0.0/16'
     subnetCidrs: {
       frontend: '10.20.1.0/24'
@@ -47,7 +48,6 @@ param spokeConfigurations array = [
   {
     name: 'prod'
     environment: 'prod'
-    resourceGroupName: 'rg-alz-prod-network'
     addressSpace: '10.30.0.0/16'
     subnetCidrs: {
       frontend: '10.30.1.0/24'
@@ -59,17 +59,32 @@ param spokeConfigurations array = [
   }
 ]
 
+// Naming token. Prefer the azd environment name so that repeated deployments
+// into the same subscription do not collide, and fall back to the prefix for
+// Azure CLI and portal deployments where environmentName is not supplied.
+var nameToken = empty(environmentName) ? prefix : '${prefix}-${environmentName}'
+
+var defaultResourceGroupNames = {
+  connectivity: 'rg-${nameToken}-connectivity'
+  monitoring: 'rg-${nameToken}-monitoring'
+  security: 'rg-${nameToken}-security'
+}
+
+var rgNames = union(defaultResourceGroupNames, resourceGroupNames)
+
 var baseTags = union({
   deployedBy: 'bicep'
 }, empty(environmentName) ? {} : {
   'azd-env-name': environmentName
 }, tags)
 
-var enabledSpokes = spokeConfigurations
+var enabledSpokes = [for spoke in spokeConfigurations: union(spoke, {
+  resourceGroupName: spoke.?resourceGroupName ?? 'rg-${nameToken}-${spoke.name}-network'
+})]
 
-// ✅ Resource Groups
+// Platform resource groups
 resource connectivityRg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
-  name: resourceGroupNames.connectivity
+  name: rgNames.connectivity
   location: location
   tags: baseTags
 }
@@ -83,15 +98,15 @@ resource spokeRgs 'Microsoft.Resources/resourceGroups@2024-03-01' = [
 ]
 
 resource monitoringRg 'Microsoft.Resources/resourceGroups@2024-03-01' = if (enableMonitoring) {
-  name: resourceGroupNames.monitoring
+  name: rgNames.monitoring
   location: location
   tags: baseTags
 }
 
-// ✅ HUB
+// Hub virtual network
 module hubNetwork 'modules/hubNetwork.bicep' = {
   name: 'hub'
-  scope: resourceGroup(resourceGroupNames.connectivity)
+  scope: resourceGroup(rgNames.connectivity)
 
   dependsOn: [
     connectivityRg
@@ -110,7 +125,7 @@ module hubNetwork 'modules/hubNetwork.bicep' = {
   }
 }
 
-// ✅ SPOKES
+// Spoke virtual networks
 module spokeNetworks 'modules/spokeNetwork.bicep' = [
   for (spoke, i) in enabledSpokes: {
     name: 'spoke-${i}'
@@ -135,14 +150,13 @@ module spokeNetworks 'modules/spokeNetwork.bicep' = [
   }
 ]
 
-// ✅ ✅ HUB → SPOKE 
+// Hub to spoke peering
 module hubToSpokePeering 'modules/vnetPeering.bicep' = [
   for (spoke, i) in enabledSpokes: {
     name: 'hub-to-${spoke.name}'
-    scope: resourceGroup(resourceGroupNames.connectivity)
+    scope: resourceGroup(rgNames.connectivity)
 
     dependsOn: [
-      hubNetwork
       spokeNetworks
     ]
 
@@ -155,14 +169,13 @@ module hubToSpokePeering 'modules/vnetPeering.bicep' = [
   }
 ]
 
-// ✅ SPOKE → HUB
+// Spoke to hub peering
 module spokeToHubPeering 'modules/vnetPeering.bicep' = [
   for (spoke, i) in enabledSpokes: {
     name: 'spoke-to-hub-${spoke.name}'
     scope: resourceGroup(spoke.resourceGroupName)
 
     dependsOn: [
-      hubNetwork
       spokeNetworks
     ]
 
@@ -175,10 +188,10 @@ module spokeToHubPeering 'modules/vnetPeering.bicep' = [
   }
 ]
 
-// ✅ OPTIONAL MONITORING
+// Optional Log Analytics workspace
 module monitoring 'modules/monitoring.bicep' = if (enableMonitoring) {
   name: 'monitoring'
-  scope: resourceGroup(resourceGroupNames.monitoring)
+  scope: resourceGroup(rgNames.monitoring)
 
   dependsOn: [
     monitoringRg
@@ -191,6 +204,6 @@ module monitoring 'modules/monitoring.bicep' = if (enableMonitoring) {
   }
 }
 
-// ✅ OUTPUTS
+// Outputs
 output hubVnetId string = hubNetwork.outputs.hubVnetId
 output spokeVnetIds array = [for (spoke, i) in enabledSpokes: spokeNetworks[i].outputs.spokeVnetId]

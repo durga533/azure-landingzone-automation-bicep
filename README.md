@@ -205,6 +205,48 @@ This configuration provides a hub-and-spoke landing zone with centralized networ
 
 ---
 
+## Prerequisites
+
+You need an Azure subscription and one of the tool sets below, depending on how you deploy.
+
+| Requirement | Needed for | Notes |
+| :---------- | :--------- | :---- |
+| An Azure subscription | All options | [Create one for free](https://azure.microsoft.com/free/) |
+| **Owner** or **Contributor** + **User Access Administrator** on the subscription | All options | The template creates resource groups at subscription scope |
+| [Azure Developer CLI (`azd`)](https://learn.microsoft.com/azure/developer/azure-developer-cli/install-azd) 1.5.0 or later | Option 1 | Installs Bicep automatically |
+| [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) 2.50.0 or later | Option 3 | Run `az bicep install` if Bicep is not already present |
+| [Git](https://git-scm.com/downloads) | Cloning the repository | Not required when using `azd init` |
+
+No prior networking resources are required. The template creates its own virtual networks, subnets and peerings.
+
+Sign in before deploying:
+
+```bash
+azd auth login          # Option 1
+az login                # Option 3
+```
+
+Nothing needs to be installed locally for Option 2, which runs entirely in the Azure portal.
+
+---
+
+## Project Structure
+
+```
+azure.yaml                       azd project definition
+infra/
+  main.bicep                     subscription scope entry point
+  main.json                      compiled ARM template, used by the portal option
+  main.parameters.json           azd parameter bindings
+  modules/                       hub, spoke, peering, monitoring modules
+samples/
+  minimal.parameters.json        default, low cost deployment
+  full-enterprise.parameters.json  all optional components enabled
+architecture/                    architecture diagram
+```
+
+---
+
 ## Deployment Options
 
 ### Option 1 – Azure Developer CLI (Fastest)
@@ -249,7 +291,7 @@ azd down
    ```
 4. Upload:
    ```
-   main.json
+   infra/main.json
    ```
 5. Provide the required parameters
 6. Select:
@@ -269,7 +311,7 @@ Validate deployment:
 ```bash
 az deployment sub validate \
   --location eastus \
-  --template-file ./main.bicep \
+  --template-file ./infra/main.bicep \
   --parameters ./samples/minimal.parameters.json
 ```
 
@@ -278,7 +320,7 @@ Preview deployment:
 ```bash
 az deployment sub what-if \
   --location eastus \
-  --template-file ./main.bicep \
+  --template-file ./infra/main.bicep \
   --parameters ./samples/minimal.parameters.json
 ```
 
@@ -288,7 +330,7 @@ Deploy landing zone:
 az deployment sub create \
   --name landingzone-$(date +%Y%m%d%H%M%S) \
   --location eastus \
-  --template-file ./main.bicep \
+  --template-file ./infra/main.bicep \
   --parameters ./samples/minimal.parameters.json
 ```
 
@@ -350,10 +392,10 @@ This network foundation is suitable for:
 
 ## Roadmap
 
-The following are not deployed by the current template. Starter modules for some of these are present in `modules/` but are not yet wired into `main.bicep`:
+The following are not deployed by the current template. Starter modules for some of these are present in `infra/modules/` but are not yet wired into `infra/main.bicep`:
 
-- Key Vault with RBAC administration (`modules/security.bicep`)
-- Azure Policy assignments (`modules/policyAssignments.bicep`)
+- Key Vault with RBAC administration (`infra/modules/security.bicep`)
+- Azure Policy assignments (`infra/modules/policyAssignments.bicep`)
 - Private DNS zones and virtual network links
 - DDoS Network Protection
 - Management group hierarchy
