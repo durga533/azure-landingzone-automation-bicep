@@ -31,6 +31,21 @@ This makes the solution ideal for SME customers, proof-of-concept environments, 
 
 The current implementation includes a Hub network, Production and Non-Production spoke environments, optional security services, optional monitoring, and automated VNet peering between environments.
 
+### Scope
+
+This template deploys the **network foundation** — a hub-and-spoke topology within a **single subscription**.
+
+It is deliberately not a full Cloud Adoption Framework (CAF) Azure landing zone. A CAF [Azure landing zone](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/) is a multi-subscription architecture that also covers management group hierarchy, Azure Policy driven governance, identity, and separate platform subscriptions for management, identity and connectivity. If you need that, use the official accelerator: [Azure/ALZ-Bicep](https://github.com/Azure/ALZ-Bicep).
+
+This template targets the step before that. It suits organizations that:
+
+- Operate in a single subscription today
+- Do not yet have tenant-level rights to create management groups or assign policy
+- Need a segmented, peered network foundation quickly and at low cost
+- Want to grow into the full CAF architecture later without rebuilding their network
+
+Of the CAF landing zone design areas, this template addresses **network topology and connectivity**, and part of **security** through per-subnet network security groups. The remaining design areas are out of scope. See [Roadmap](#roadmap).
+
 ---
 
 ## Architecture
@@ -322,14 +337,14 @@ Before deploying into production environments:
 
 ## Recommended Use Cases
 
-This landing zone is suitable for:
+This network foundation is suitable for:
 
-- Azure Proof of Concepts
-- SME customers
-- Migration Landing Zones
-- Disaster Recovery environments
+- Azure proofs of concept and pilot projects
+- SME and SMB customers operating in a single subscription
+- Migration staging environments
+- Disaster recovery environments
 - Application modernization projects
-- Enterprise workload onboarding
+- Teams that need a segmented network quickly, and will adopt the full CAF landing zone architecture later
 
 ---
 
